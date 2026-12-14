@@ -4,6 +4,7 @@
 
 ### Breaking changes
 
+- `connectionId` now returns `string | undefined`, using `undefined` instead of `null` when no connection ID is available, including before connect.
 - Publish ESM only; use the main package or `@ssv/signalr-client/testing` exports instead of CommonJS files or legacy deep imports.
 - Require RxJS >=7.8.0 and @microsoft/signalr >=8.0.0.
 

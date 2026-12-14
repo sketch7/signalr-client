@@ -69,9 +69,9 @@ export class HubConnection<THub> {
 		return this._key;
 	}
 
-	/** Gets the `connectionId` of the hub connection (from SignalR). */
-	get connectionId(): string | null {
-		return this.hubConnection?.connectionId;
+	/** Gets the SignalR connection ID, or undefined when no ID is available. */
+	get connectionId(): string | undefined {
+		return this.hubConnection?.connectionId ?? undefined;
 	}
 
 	private _key: string;
