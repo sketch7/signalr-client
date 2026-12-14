@@ -1,0 +1,19 @@
+import { readFile, writeFile } from "node:fs/promises";
+
+const manifest = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
+for (const field of ["scripts", "devDependencies", "packageManager", "volta", "versionSuffix", "private", "nx"]) {
+	delete manifest[field];
+}
+delete manifest.engines.pnpm;
+delete manifest.engines.npm;
+for (const conditions of Object.values(manifest.exports)) {
+	delete conditions["@ssv/source"];
+	for (const condition of Object.keys(conditions)) {
+		conditions[condition] = conditions[condition].replace(/^\.\/dist\//, "./");
+	}
+}
+const output = JSON.stringify(manifest, null, 2) + "\n";
+if (output.includes("@ssv/source")) {
+	throw new Error("Published package must not contain the @ssv/source condition");
+}
+await writeFile(new URL("../dist/package.json", import.meta.url), output);

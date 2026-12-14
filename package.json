@@ -29,8 +29,8 @@
     "react"
   ],
   "scripts": {
-    "start": "nx build --watch",
-    "build": "nx build --configuration=production",
+    "start": "tsdown --watch",
+    "build": "nx build",
     "lint": "nx lint",
     "test": "nx test",
     "tdd": "vitest --ui",
@@ -46,8 +46,8 @@
     "url": "git+https://github.com/sketch7/signalr-client.git"
   },
   "peerDependencies": {
-    "@microsoft/signalr": ">=7.0.0",
-    "rxjs": ">=6.0.0"
+    "@microsoft/signalr": ">=8.0.0",
+    "rxjs": ">=7.8.0"
   },
   "devDependencies": {
     "@nx/js": "24.1.1",
@@ -60,17 +60,23 @@
     "oxlint": "^1.97.0",
     "rxjs": "^7.8.2",
     "tsdown": "^0.23.10",
-    "typescript": "7.0.2",
+    "typescript": "~6.0.3",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
   },
-  "typings": "./src/index.d.ts",
   "packageManager": "pnpm@12.29.0",
-  "files": [
-    "README.md",
-    "index.cjs.js",
-    "index.esm.js",
-    "index.d.ts",
-    "src/**/*.d.ts"
-  ]
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@ssv/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./testing": {
+      "@ssv/source": "./src/lib/testing/index.ts",
+      "types": "./dist/testing.d.ts",
+      "default": "./dist/testing.js"
+    }
+  }
 }

@@ -1,14 +1,14 @@
-﻿export { HubConnection } from "./hub-connection";
+export { HubConnection } from "./hub-connection";
 export { HubConnectionFactory } from "./hub-connection.factory";
 export {
 	ConnectionStatus,
 	DesiredConnectionStatus,
-	ConnectionState,
-	HubConnectionOptions,
-	ConnectionOptions,
-	ReconnectionStrategyOptions,
-	RandomStrategyOptions,
-	BackOffStrategyOptions,
+	type ConnectionState,
+	type HubConnectionOptions,
+	type ConnectionOptions,
+	type ReconnectionStrategyOptions,
+	type RandomStrategyOptions,
+	type BackOffStrategyOptions,
 	errorCodes,
 } from "./hub-connection.model";
 
