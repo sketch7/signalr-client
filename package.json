@@ -31,7 +31,7 @@
   "scripts": {
     "start": "tsdown --watch",
     "build": "nx build",
-    "lint": "oxlint --max-warnings 0",
+    "lint": "nx lint",
     "test": "nx test",
     "tdd": "vitest --ui",
     "release": "nx release publish",

@@ -2,7 +2,6 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "declaration": true,
-    "types": [],
     "verbatimModuleSyntax": true,
     "strict": true,
     "noUnusedLocals": true,
@@ -11,5 +10,5 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["src/**/*.spec.ts", "src/**/*.test.ts", "src/lib/testing/hub-connection.util.ts"]
+  "exclude": ["src/**/*.spec.ts", "src/lib/testing/hub-connection.util.ts"]
 }

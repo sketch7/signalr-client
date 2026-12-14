@@ -1,6 +1,6 @@
 import * as signalr from "@microsoft/signalr";
 import { lastValueFrom, first, switchMap, tap, withLatestFrom } from "rxjs";
-import { Mock, MockInstance } from "vitest";
+import type { Mock, MockInstance } from "vitest";
 
 import { HubConnection } from "./hub-connection";
 import { ConnectionStatus } from "./hub-connection.model";

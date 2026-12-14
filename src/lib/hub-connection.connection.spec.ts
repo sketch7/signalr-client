@@ -20,9 +20,7 @@ describe("HubConnection Specs", () => {
 	let mockConnBuilder: MockSignalRHubConnectionBuilder;
 	let hubBackend: MockSignalRHubBackend;
 	let conn$$ = Subscription.EMPTY;
-	// let hubStartSpy: jest.SpyInstance<Promise<void>>;
 	let hubStartSpy: MockInstance<() => Promise<void>>;
-	// let hubStopSpy: jest.SpyInstance<Promise<void>>;
 	let hubStopSpy: MockInstance<() => Promise<void>>;
 
 	beforeEach(() => {
