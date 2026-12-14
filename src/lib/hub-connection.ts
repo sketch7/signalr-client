@@ -3,7 +3,6 @@ import {
 	from,
 	BehaviorSubject,
 	Observable,
-	type Observer,
 	timer,
 	throwError,
 	Subject,
@@ -97,7 +96,7 @@ export class HubConnection<THub> {
 		this._key = connectionOption.key;
 		this.source = `[${connectionOption.key}] HubConnection ::`;
 
-		this.retry = connectionOption.options && connectionOption.options.retry ? connectionOption.options.retry : {};
+		this.retry = connectionOption.options?.retry ?? {};
 		this.reconnectOnCleanClose = connectionOption.options?.reconnectOnCleanClose ?? false;
 		this.hubConnectionOptions$ = new BehaviorSubject<HubConnectionOptions>(connectionOption);
 
@@ -198,7 +197,7 @@ export class HubConnection<THub> {
 	}
 
 	on<TResult>(methodName: keyof THub): Observable<TResult> {
-		const stream$: Observable<TResult> = new Observable((observer: Observer<TResult>): (() => void) | void => {
+		const stream$ = new Observable<TResult>(observer => {
 			const updateEvent = (latestValue: TResult) => observer.next(latestValue);
 			this.hubConnection.on(methodName.toString(), updateEvent);
 			return () => this.hubConnection.off(methodName.toString(), updateEvent);
@@ -208,9 +207,8 @@ export class HubConnection<THub> {
 	}
 
 	stream<TResult>(methodName: keyof THub, ...args: unknown[]): Observable<TResult> {
-		const stream$: Observable<TResult> = new Observable((observer: Observer<TResult>): (() => void) | void => {
-			const hubConnection = this.hubConnection;
-			const subscription = hubConnection.stream<TResult>(methodName.toString(), ...args).subscribe({
+		const stream$ = new Observable<TResult>(observer => {
+			const subscription = this.hubConnection.stream<TResult>(methodName.toString(), ...args).subscribe({
 				closed: false,
 				next: item => observer.next(item),
 				error: err => {
@@ -240,7 +238,7 @@ export class HubConnection<THub> {
 	}
 
 	invoke<TResult>(methodName: keyof THub, ...args: unknown[]): Observable<TResult> {
-		return from<Promise<TResult>>(this.hubConnection.invoke(methodName.toString(), ...args));
+		return from(this.hubConnection.invoke<TResult>(methodName.toString(), ...args));
 	}
 
 	dispose(): void {
@@ -332,15 +330,7 @@ export class HubConnection<THub> {
 	}
 
 	private mergeConnectionData(options: HubConnectionOptions): Dictionary<string> {
-		let data: Dictionary<string> = {};
-		if (options.defaultData) {
-			data = options.defaultData();
-		}
-		if (options.getData) {
-			const specificData = options.getData();
-			data = { ...data, ...specificData };
-		}
-		return data;
+		return { ...options.defaultData?.(), ...options.getData?.() };
 	}
 
 	private shouldReconnect(state: ConnectionState): boolean {
