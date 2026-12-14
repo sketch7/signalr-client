@@ -1,4 +1,4 @@
-import { ReconnectionStrategyOptions, BackOffStrategyOptions, RandomStrategyOptions } from "./hub-connection.model";
+import type { ReconnectionStrategyOptions, BackOffStrategyOptions, RandomStrategyOptions } from "./hub-connection.model";
 import { random } from "./utils/math";
 
 export function getReconnectionDelay(retryOptions: ReconnectionStrategyOptions, retryCount: number): number {

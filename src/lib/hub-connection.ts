@@ -1,6 +1,14 @@
-import { HubConnection as SignalRHubConnection, HubConnectionBuilder as SignalRHubConnectionBuilder } from "@microsoft/signalr";
-import { from, BehaviorSubject, Observable, Observer, timer, throwError, Subject, EMPTY, merge } from "rxjs";
+import { type HubConnection as SignalRHubConnection, HubConnectionBuilder as SignalRHubConnectionBuilder } from "@microsoft/signalr";
 import {
+	from,
+	BehaviorSubject,
+	Observable,
+	type Observer,
+	timer,
+	throwError,
+	Subject,
+	EMPTY,
+	merge,
 	tap,
 	map,
 	filter,
@@ -15,19 +23,19 @@ import {
 	scan,
 	catchError,
 	pairwise,
-} from "rxjs/operators";
+} from "rxjs";
 
 import {
-	ConnectionState,
+	type ConnectionState,
 	ConnectionStatus,
-	HubConnectionOptions,
-	ReconnectionStrategyOptions,
+	type HubConnectionOptions,
+	type ReconnectionStrategyOptions,
 	InternalConnectionStatus,
 	errorCodes,
 	DesiredConnectionStatus,
 } from "./hub-connection.model";
 import { getReconnectionDelay } from "./reconnection-strategy";
-import { Dictionary } from "./utils/dictionary";
+import type { Dictionary } from "./utils/dictionary";
 import { buildQueryString } from "./utils/query-string";
 import { emptyNext } from "./utils/rxjs";
 

@@ -1,8 +1,8 @@
 import { HttpTransportType } from "@microsoft/signalr";
 
 import { HubConnection } from "./hub-connection";
-import { HubConnectionOptions } from "./hub-connection.model";
-import { Dictionary } from "./utils/dictionary";
+import type { HubConnectionOptions } from "./hub-connection.model";
+import type { Dictionary } from "./utils/dictionary";
 
 export class HubConnectionFactory {
 	private source = "HubConnectionFactory ::";

@@ -1,4 +1,4 @@
-import { Dictionary } from "./dictionary";
+import type { Dictionary } from "./dictionary";
 
 export function buildQueryString(data: Dictionary<string> | undefined): string {
 	let queryString = "";

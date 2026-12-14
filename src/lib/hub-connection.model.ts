@@ -1,6 +1,6 @@
-import { HubConnection, IHttpConnectionOptions, IHubProtocol } from "@microsoft/signalr";
+import type { HubConnection, IHttpConnectionOptions, IHubProtocol } from "@microsoft/signalr";
 
-import { Dictionary } from "./utils/dictionary";
+import type { Dictionary } from "./utils/dictionary";
 
 export const errorCodes = {
 	retryLimitsReached: "error.retry-limits-reached",
