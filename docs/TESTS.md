@@ -48,3 +48,12 @@
     - should receive data
   - and disconnects
     - should continue after reconnect
+
+## `stream` specs
+
+- Unsubscribing disposes the native subscription once and sends `StreamUnsubscribe` while connected.
+- Unsubscribing while disconnected sends no `StreamUnsubscribe`.
+- Server completion followed by consumer unsubscribe disposes the native subscription once.
+- A stream error disposes the old native subscription before a retry opens a new stream.
+- A `setData` connection rebuild disposes the old connection's native subscription.
+- Simultaneous stream subscriptions remain independent.

@@ -15,7 +15,6 @@
 ### Fixes
 
 - Fix retry-budget resets and recovery after failed starts following clean or error closes.
-
 - Dispose native SignalR streaming subscriptions when their RxJS subscriptions unsubscribe, preserving the existing server unsubscribe command.
 
 ### Tooling

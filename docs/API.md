@@ -183,6 +183,8 @@ _Return_ `Observable<TResult>`
 
 Subscribe to particular stream on the server hub.
 
+- Unsubscribing disposes the native SignalR stream subscription and, while connected, still sends `StreamUnsubscribe`.
+
 | Parameters | Type      | Default | Required | Description                                                                         |
 | ---------- | --------- | ------- | -------- | ----------------------------------------------------------------------------------- |
 | TResult    | `TResult` | -       | yes      | TResult returned response.                                                          |
