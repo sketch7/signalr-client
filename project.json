@@ -22,7 +22,7 @@
       "executor": "nx:run-commands",
       "outputs": ["{workspaceRoot}/coverage"],
       "options": {
-        "command": "vitest run"
+        "command": "vitest run && node --test tools/*.test.mjs"
       }
     }
   }
