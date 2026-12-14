@@ -140,7 +140,6 @@ export class HubConnection<THub> {
 		);
 		const desiredDisconnected$ = this._desiredStatus$.pipe(
 			filter(status => status === DesiredConnectionStatus.disconnected),
-			// eslint-disable-next-line max-len
 			// tap(status => console.warn(">>>> [desiredDisconnected$] desired disconnected", { internalConnStatus$: this.internalConnStatus$.value, desiredStatus: status })),
 			tap(() => {
 				if (this._connectionState$.value.status !== ConnectionStatus.disconnected) {

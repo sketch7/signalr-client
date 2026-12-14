@@ -6,3 +6,4 @@ allowBuilds:
   esbuild: true
   es5-ext: false
   nx: true
+  tsdown: true
