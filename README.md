@@ -164,8 +164,6 @@ const data$$ = hubConnection.on<string>("Send").subscribe(val => {
 
 ### Reconnect after a clean server close
 
-ASP.NET hubs configured with `CloseOnAuthenticationExpiration = true` close the connection without an error when the access token expires. Enable `options.reconnectOnCleanClose` to reconnect while the app still wants the hub connected:
-
 ```ts
 const hubFactory = new HubConnectionFactory();
 hubFactory.create({
@@ -184,14 +182,14 @@ hubFactory.create({
 
 const hub = hubFactory.get("notifications");
 hub.connect().subscribe();
-// On logout, hub.disconnect() cancels pending reconnects and clears connection intent.
+// On logout, call hub.disconnect() to cancel pending reconnects.
 ```
 
-- The option defaults to `false`; error closes continue to reconnect as before.
-- Clean and error closes share the existing retry strategy, maximum attempts and recovery interval. Exhausted attempts resume after `autoReconnectRecoverInterval` (15 minutes by default).
-- SignalR calls `accessTokenFactory` again when reconnecting. The data factories passed to `connect`, `setData` or `defaultData` are also evaluated again, so query-string tokens can refresh.
-- A clean close has no `connectionState.reason`; an error close has `reason: "error"`. SignalR does not identify authentication expiry specifically, so the option applies to any clean server close while the hub is wanted.
-- Calling `disconnect()` or `dispose()` prevents automatic reconnects. Local stops while rebuilding connection data do not schedule extra reconnects.
+* Enable this for ASP.NET `CloseOnAuthenticationExpiration = true`. It defaults
+  to `false` and applies to all clean server closes while the hub is wanted.
+* Reconnects read fresh tokens and query data. Start retries and close retries
+  use `maximumAttempts`; exhausted retries resume after the recovery interval.
+  See [ConnectionOptions](docs/API.md#connectionoptions) for details.
 
 ### Contributions
 

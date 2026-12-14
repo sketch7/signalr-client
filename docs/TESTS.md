@@ -1,16 +1,5 @@
 # Test Specs
 
-## Clean-close reconnection specs
-
-- Opt-in clean server closes reconnect while the hub is wanted, refreshing token data.
-- The real SignalR builder and handshake invoke `accessTokenFactory` again and negotiate with the refreshed bearer token (using an in-memory transport).
-- Omitted or false `reconnectOnCleanClose` preserves existing clean-close behavior.
-- Error closes continue to reconnect with the option omitted or enabled.
-- Clean and error closes share backoff and the maximum attempt budget; failed starts use the existing bounded start retries.
-- Exhausted clean-close retries recover through `autoReconnectRecoverInterval`.
-- A user disconnect cancels pending retries and prevents recovery or late closes from reconnecting; disposal cancels pending retries too.
-- Local connection rebuilds (`setData`) do not schedule extra clean-close retries, including with a zero retry delay.
-
 ## connection specs
 
 - given a disconnected connection

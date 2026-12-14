@@ -52,17 +52,28 @@ Allow you register one or more hub connections.
 
 Extends `@microsoft/signalr`'s `IHttpConnectionOptions`, including `accessTokenFactory`.
 
-| Name                  | Type                          | Default | Required | Description |
-|-----------------------|-------------------------------|---------|----------|-------------|
-| reconnectOnCleanClose | `boolean`                     | `false` | no       | Reconnect after a close without an error while the desired connection state is connected. Uses the same retry strategy and attempt budget as error closes. |
-| retry                 | `ReconnectionStrategyOptions` | -       | no       | Backoff strategy, `maximumAttempts` and `autoReconnectRecoverInterval` (milliseconds or a `Date`, defaults to 15 minutes). |
+| Name | Type | Default | Required | Description |
+|------|------|---------|----------|-------------|
+| reconnectOnCleanClose | `boolean` | `false` | no | Reconnect clean closes. |
+| retry | `ReconnectionStrategyOptions` | - | no | Reconnection strategy. |
 
-- Enable `reconnectOnCleanClose` for servers using `CloseOnAuthenticationExpiration = true`; all clean server closes are eligible, because SignalR does not expose an authentication-expiry close reason.
-- Each reconnect evaluates the data factories again and SignalR invokes `accessTokenFactory` again. Factories should read or refresh the current token rather than capture the initial token.
-- `disconnect()` clears the desired connection state and cancels pending retries, including recovery after exhausting `maximumAttempts`. `dispose()` also stops automatic reconnects.
-- Local connection rebuilds caused by `setData()` retain their existing reconnect behavior without scheduling an extra clean-close retry.
+- Enable `reconnectOnCleanClose` for servers using
+  `CloseOnAuthenticationExpiration = true`. SignalR exposes no authentication
+  expiry close reason, so all clean server closes are eligible while connected
+  is the desired state. Error closes always remain eligible for reconnection.
+- Reconnects evaluate query-data factories and SignalR's `accessTokenFactory`
+  again. Factories should read or refresh the current token.
+- `retry.maximumAttempts` bounds both retries of a failed `start()` (in addition
+  to its initial call) and retries after clean or error closes. A successful
+  connection resets the close retry count and backoff.
+- When either budget is exhausted, the state becomes `disconnected` with
+  `reason: "error.retry-limits-reached"`. Automatic retries resume after
+  `retry.autoReconnectRecoverInterval` (milliseconds or a `Date`; default
+  15 minutes). A duration starts when retries are exhausted.
+- `disconnect()` cancels pending retries and recovery. `dispose()` also stops
+  automatic reconnects. Local rebuilds caused by `setData()` retain their
+  reconnect behavior without scheduling an extra clean-close retry.
 - See the [README example](../README.md#reconnect-after-a-clean-server-close).
-
 
 
 ### `get`
