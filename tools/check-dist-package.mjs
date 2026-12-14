@@ -6,6 +6,9 @@ export async function checkDistPackage(manifest, directory) {
 	assert.equal(manifest.type, "module", "Published package must be ESM");
 	assert.ok(!JSON.stringify(manifest).includes("@ssv/source"), "Published package must not contain @ssv/source");
 	assert.ok(manifest.exports?.["."], "Published package must export its main entry");
+	assert.ok(!("engines" in manifest), "Published package must not contain toolchain engines");
+	assert.equal(manifest.main, "./index.js", "Published package must provide legacy main");
+	assert.equal(manifest.types, "./index.d.ts", "Published package must provide legacy types");
 	const root = resolve(directory);
 	async function checkExports(value) {
 		if (typeof value === "string") {
@@ -21,4 +24,6 @@ export async function checkDistPackage(manifest, directory) {
 		}
 	}
 	await checkExports(manifest.exports);
+	await checkExports(manifest.main);
+	await checkExports(manifest.types);
 }

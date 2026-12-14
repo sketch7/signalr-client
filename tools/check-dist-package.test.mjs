@@ -11,8 +11,16 @@ test("dist manifest validates built files and rejects broken registry exports", 
 	try {
 		await writeFile(join(directory, "index.js"), "export {};");
 		await writeFile(join(directory, "index.d.ts"), "export {};");
-		const manifest = { type: "module", exports: { ".": { types: "./index.d.ts", default: "./index.js" } } };
+		const manifest = {
+			type: "module",
+			main: "./index.js",
+			types: "./index.d.ts",
+			exports: { ".": { types: "./index.d.ts", default: "./index.js" } },
+		};
 		await checkDistPackage(manifest, directory);
+		await assert.rejects(checkDistPackage({ ...manifest, engines: { node: ">=24" } }, directory), /toolchain engines/);
+		await assert.rejects(checkDistPackage({ ...manifest, main: undefined }, directory), /legacy main/);
+		await assert.rejects(checkDistPackage({ ...manifest, types: undefined }, directory), /legacy types/);
 		await assert.rejects(checkDistPackage({ ...manifest, type: "commonjs" }, directory), /must be ESM/);
 		await assert.rejects(checkDistPackage({ ...manifest, exports: { ".": { "@ssv/source": "./index.js" } } }, directory), /must not contain/);
 		await assert.rejects(checkDistPackage({ ...manifest, exports: { ".": "./missing.js" } }, directory), /ENOENT/);

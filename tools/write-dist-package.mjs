@@ -13,6 +13,8 @@ for (const conditions of Object.values(manifest.exports)) {
 		conditions[condition] = conditions[condition].replace(/^\.\/dist\//, "./");
 	}
 }
+manifest.main = "./index.js";
+manifest.types = "./index.d.ts";
 await checkDistPackage(manifest, fileURLToPath(new URL("../dist/", import.meta.url)));
 const output = `${JSON.stringify(manifest, null, 2)}\n`;
 if (output.includes("@ssv/source")) {
