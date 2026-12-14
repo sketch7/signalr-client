@@ -289,7 +289,7 @@ export class HubConnection<THub> {
 			switchMap(() => from(this.hubConnection.start())),
 			// tap(x => console.warn(">>>> [openConnection] - connection established", x)),
 			retry({
-				delay: (error, retryCount) => {
+				delay: (_error, retryCount) => {
 					if (this.retry.maximumAttempts && retryCount > this.retry.maximumAttempts) {
 						return throwError(() => new Error(errorCodes.retryLimitsReached));
 					}
