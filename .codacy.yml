@@ -1,0 +1,13 @@
+---
+engines:
+  # Oxfmt owns Markdown formatting; Codacy's defaults conflict with its output.
+  markdownlint:
+    exclude_paths:
+      - "**/*.md"
+  # These trusted build/test paths intentionally use computed filesystem paths
+  # and manifest keys. Oxlint checks them with the repository configuration.
+  eslint:
+    exclude_paths:
+      - "tools/write-dist-package.mjs"
+      - "tools/check-dist-package.mjs"
+      - "tools/check-dist-package.test.mjs"
