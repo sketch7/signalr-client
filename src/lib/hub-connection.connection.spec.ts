@@ -13,6 +13,8 @@ function promiseDelayResolve(ms: number) {
 function promiseDelayReject(ms: number, reason?: unknown) {
 	return new Promise((_, reject) => setTimeout(() => reject(reason), ms));
 }
+vi.mock("@microsoft/signalr");
+
 describe("HubConnection Specs", () => {
 	let SUT: HubConnection<HeroHub>;
 	let mockConnBuilder: MockSignalRHubConnectionBuilder;

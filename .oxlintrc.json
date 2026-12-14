@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "import", "oxc"],
+  "plugins": ["typescript", "import", "oxc", "unicorn"],
   "categories": {
     "correctness": "error"
   },
@@ -57,5 +57,11 @@
     "no-redeclare": "error",
     "grouped-accessor-pairs": ["error", "getBeforeSet"]
   },
-  "ignorePatterns": ["dist/**", "coverage/**", "tools/ai-migrations/**"]
+  "ignorePatterns": ["dist/**", "coverage/**", "node_modules/**", ".nx/**"],
+  "overrides": [
+    {
+      "files": ["**/*.spec.ts"],
+      "plugins": ["typescript", "import", "oxc", "unicorn", "vitest"]
+    }
+  ]
 }

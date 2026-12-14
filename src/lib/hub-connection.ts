@@ -108,7 +108,6 @@ export class HubConnection<THub> {
 					map(() => this.mergeConnectionData(connectionOpts)),
 					map(buildQueryString),
 					tap(queryString => {
-						// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
 						this.connectionBuilder.withUrl(`${connectionOpts.endpointUri}${queryString}`, connectionOpts.options!);
 
 						if (connectionOpts.protocol) {
@@ -295,7 +294,6 @@ export class HubConnection<THub> {
 						return throwError(() => new Error(errorCodes.retryLimitsReached));
 					}
 					const nextRetryMs = getReconnectionDelay(this.retry, retryCount);
-					// eslint-disable-next-line max-len
 					console.debug(`${this.source} connect :: retrying`, { retryCount, maximumAttempts: this.retry.maximumAttempts, nextRetryMs });
 					this._connectionState$.next({
 						status: ConnectionStatus.connecting,

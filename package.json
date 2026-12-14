@@ -31,7 +31,7 @@
   "scripts": {
     "start": "tsdown --watch",
     "build": "nx build",
-    "lint": "oxlint",
+    "lint": "oxlint --max-warnings 0",
     "test": "nx test",
     "tdd": "vitest --ui",
     "release": "nx release publish",
@@ -50,6 +50,7 @@
     "rxjs": ">=7.8.0"
   },
   "devDependencies": {
+    "@microsoft/signalr": ">=11.0.0",
     "@nx/js": "24.1.1",
     "@nx/workspace": "24.1.1",
     "@types/node": "26.6.12",

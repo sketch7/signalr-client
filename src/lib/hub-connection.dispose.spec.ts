@@ -7,6 +7,8 @@ import { MockSignalRHubConnectionBuilder, MockSignalRHubBackend } from "./testin
 import { createSUT, HeroHub } from "./testing/hub-connection.util";
 
 // tslint:disable: no-consecutive-blank-lines
+vi.mock("@microsoft/signalr");
+
 describe("HubConnection - dispose Specs", () => {
 	let SUT: HubConnection<HeroHub>;
 	let mockConnBuilder: MockSignalRHubConnectionBuilder;

@@ -46,7 +46,7 @@ export class HubConnectionFactory {
 	}
 
 	connectAll(): void {
-		// eslint-disable-next-line guard-for-in
+		// oxlint-disable-next-line guard-for-in
 		for (const hubKey in this.hubConnections) {
 			const hub = this.hubConnections[hubKey];
 			hub.connect();
@@ -54,7 +54,7 @@ export class HubConnectionFactory {
 	}
 
 	disconnectAll(): void {
-		// eslint-disable-next-line guard-for-in
+		// oxlint-disable-next-line guard-for-in
 		for (const hubKey in this.hubConnections) {
 			const hub = this.hubConnections[hubKey];
 			hub.disconnect();

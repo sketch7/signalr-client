@@ -184,11 +184,10 @@ settings:
 importers:
 
   .:
-    dependencies:
-      '@microsoft/signalr':
-        specifier: '>=8.0.0'
-        version: 11.0.0
     devDependencies:
+      '@microsoft/signalr':
+        specifier: '>=11.0.0'
+        version: 11.0.0
       '@nx/js':
         specifier: 24.1.1
         version: 24.1.1(@babel/traverse@7.29.18(supports-color@7.2.0))(nx@24.1.1(typescript@6.0.3))(supports-color@7.2.0)(typescript@6.0.3)

@@ -6,6 +6,8 @@
     "moduleResolution": "bundler",
     "lib": ["es2022", "dom"],
     "skipLibCheck": true,
-    "types": []
+    "types": [],
+    "strict": false,
+    "isolatedModules": true
   }
 }

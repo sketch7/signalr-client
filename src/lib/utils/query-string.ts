@@ -5,7 +5,7 @@ export function buildQueryString(data: Dictionary<string> | undefined): string {
 	if (!data) {
 		return queryString;
 	}
-	// eslint-disable-next-line guard-for-in
+	// oxlint-disable-next-line guard-for-in
 	for (const key in data) {
 		queryString += queryString === "" ? "?" : "&";
 		queryString += `${key}=${data[key]}`;
