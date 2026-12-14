@@ -17,7 +17,7 @@
     "nx-release-publish": {
       "dependsOn": ["build"],
       "options": {
-        "packageRoot": "dist",
+        "packageRoot": "dist/{projectRoot}",
         "access": "public"
       }
     }
@@ -30,7 +30,7 @@
   "useInferencePlugins": false,
   "defaultBase": "main",
   "release": {
-    "projects": ["signalr-client"],
+    "projects": ["libs/*"],
     "version": {
       "preserveLocalDependencyProtocols": false,
       "versionActionsOptions": {

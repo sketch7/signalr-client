@@ -7,6 +7,9 @@ export async function checkDistPackage(manifest, directory) {
 	assert.ok(!JSON.stringify(manifest).includes("@ssv/source"), "Published package must not contain @ssv/source");
 	assert.ok(manifest.exports?.["."], "Published package must export its main entry");
 	assert.ok(!("engines" in manifest), "Published package must not contain toolchain engines");
+	for (const field of ["scripts", "devDependencies", "packageManager", "volta", "versionSuffix", "private", "nx"]) {
+		assert.ok(!(field in manifest), `Published package must not contain workspace field: ${field}`);
+	}
 	assert.equal(manifest.main, "./index.js", "Published package must provide legacy main");
 	assert.equal(manifest.types, "./index.d.ts", "Published package must provide legacy types");
 	const root = resolve(directory);

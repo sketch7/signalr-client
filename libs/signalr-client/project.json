@@ -1,0 +1,33 @@
+{
+  "name": "signalr-client",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/signalr-client/src",
+  "projectType": "library",
+  "tags": [],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "outputs": [
+        "{workspaceRoot}/dist/{projectRoot}"
+      ],
+      "options": {
+        "command": "tsc -p tsconfig.lib.json --noEmit && tsdown",
+        "cwd": "libs/signalr-client"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "oxlint --max-warnings 0"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "outputs": [],
+      "options": {
+        "command": "tsc -p tsconfig.spec.json --noEmit && vitest run && node --test ../../tools/*.test.mjs",
+        "cwd": "libs/signalr-client"
+      }
+    }
+  }
+}

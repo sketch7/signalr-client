@@ -1,0 +1,48 @@
+{
+  "name": "@ssv/signalr-client",
+  "version": "6.0.0",
+  "versionSuffix": "",
+  "description": "SignalR client library built on top of @microsoft/signalr. This gives you more features and easier to use.",
+  "homepage": "https://github.com/sketch7/signalr-client",
+  "keywords": [
+    "sketch7",
+    "signalr",
+    "signalr-client",
+    "realtime",
+    "push",
+    "ws",
+    "websockets",
+    "streams",
+    "rxjs",
+    "real-time",
+    "angular",
+    "aurelia",
+    "vue",
+    "react"
+  ],
+  "author": "Stephen Lautier <stephen.lautier@outlook.com>, Clayton Lautier <clayton.lautier@outlook.com>",
+  "license": "MIT",
+  "private": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sketch7/signalr-client.git"
+  },
+  "peerDependencies": {
+    "@microsoft/signalr": ">=8.0.0",
+    "rxjs": ">=7.8.0"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@ssv/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./testing": {
+      "@ssv/source": "./src/lib/testing/index.ts",
+      "types": "./dist/testing.d.ts",
+      "default": "./dist/testing.js"
+    }
+  }
+}

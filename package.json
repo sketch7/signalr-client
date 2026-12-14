@@ -10,45 +10,18 @@
   },
   "version": "6.0.0",
   "versionSuffix": "",
-  "description": "SignalR client library built on top of @microsoft/signalr. This gives you more features and easier to use.",
-  "homepage": "https://github.com/sketch7/signalr-client",
-  "keywords": [
-    "sketch7",
-    "signalr",
-    "signalr-client",
-    "realtime",
-    "push",
-    "ws",
-    "websockets",
-    "streams",
-    "rxjs",
-    "real-time",
-    "angular",
-    "aurelia",
-    "vue",
-    "react"
-  ],
   "scripts": {
-    "start": "tsdown --watch",
-    "build": "nx build",
-    "lint": "nx lint",
-    "test": "nx test",
-    "tdd": "vitest --ui",
+    "start": "cd libs/signalr-client && tsdown --watch",
+    "build": "nx run-many -t build",
+    "lint": "nx run-many -t lint",
+    "test": "nx run-many -t test",
+    "tdd": "vitest --root libs/signalr-client --ui",
     "release": "nx release publish",
     "fmt": "oxfmt --write .",
-    "fmt:check": "oxfmt --check ."
+    "fmt:check": "oxfmt --check .",
+    "pre-release-build": "nx release version $VERSION"
   },
-  "author": "Stephen Lautier <stephen.lautier@outlook.com>, Clayton Lautier <clayton.lautier@outlook.com>",
   "license": "MIT",
-  "private": false,
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/sketch7/signalr-client.git"
-  },
-  "peerDependencies": {
-    "@microsoft/signalr": ">=8.0.0",
-    "rxjs": ">=7.8.0"
-  },
   "devDependencies": {
     "@microsoft/signalr": ">=11.0.0",
     "@nx/js": "24.1.1",
@@ -67,17 +40,5 @@
   },
   "packageManager": "pnpm@12.29.0",
   "type": "module",
-  "sideEffects": false,
-  "exports": {
-    ".": {
-      "@ssv/source": "./src/index.ts",
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    },
-    "./testing": {
-      "@ssv/source": "./src/lib/testing/index.ts",
-      "types": "./dist/testing.d.ts",
-      "default": "./dist/testing.js"
-    }
-  }
+  "private": true
 }

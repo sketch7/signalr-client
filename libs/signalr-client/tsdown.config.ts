@@ -6,9 +6,9 @@ export default defineConfig({
 	dts: true,
 	deps: { neverBundle: ["rxjs", "@microsoft/signalr"], onlyBundle: [] },
 	tsconfig: "tsconfig.lib.json",
-	outDir: "dist",
+	outDir: "../../dist/libs/signalr-client",
 	platform: "neutral",
 	target: "es2022",
-	copy: ["README.md", "LICENSE"],
-	onSuccess: "node tools/write-dist-package.mjs",
+	copy: ["README.md", "../../LICENSE"],
+	onSuccess: "node ../../tools/write-dist-package.mjs",
 });

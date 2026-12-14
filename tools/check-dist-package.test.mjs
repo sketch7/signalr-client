@@ -18,6 +18,9 @@ test("dist manifest validates built files and rejects broken registry exports", 
 			exports: { ".": { types: "./index.d.ts", default: "./index.js" } },
 		};
 		await checkDistPackage(manifest, directory);
+		for (const field of ["scripts", "devDependencies", "packageManager", "volta", "versionSuffix", "private", "nx"]) {
+			await assert.rejects(checkDistPackage({ ...manifest, [field]: {} }, directory), /workspace field/);
+		}
 		await assert.rejects(checkDistPackage({ ...manifest, engines: { node: ">=24" } }, directory), /toolchain engines/);
 		await assert.rejects(checkDistPackage({ ...manifest, main: undefined }, directory), /legacy main/);
 		await assert.rejects(checkDistPackage({ ...manifest, types: undefined }, directory), /legacy types/);
