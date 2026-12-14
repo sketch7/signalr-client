@@ -33,17 +33,16 @@
       }
     },
     "lint": {
-      "executor": "@nx/eslint:lint",
+      "executor": "nx:run-commands",
       "options": {
-        "lintFilePatterns": ["src", "{projectRoot}/**/*.ts", "{projectRoot}/package.json"]
+        "command": "eslint src \"**/*.ts\" package.json"
       }
     },
     "test": {
-      "executor": "@nx/vite:test",
-      "outputs": ["{options.reportsDirectory}"],
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/coverage/signalr-client"],
       "options": {
-        "passWithNoTests": true,
-        "reportsDirectory": "coverage/signalr-client"
+        "command": "vitest run --passWithNoTests --coverage.reportsDirectory=coverage/signalr-client"
       }
     }
   }

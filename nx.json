@@ -6,13 +6,20 @@
       "inputs": ["production", "^production"],
       "cache": true
     },
-    "@nx/vite:test": {
+    "test": {
       "inputs": ["default", "^production"],
       "cache": true
     },
-    "@nx/eslint:lint": {
+    "lint": {
       "inputs": ["default", "{workspaceRoot}/.eslintrc.json", "{workspaceRoot}/.eslintignore"],
       "cache": true
+    },
+    "nx-release-publish": {
+      "dependsOn": ["build"],
+      "options": {
+        "packageRoot": "dist",
+        "access": "public"
+      }
     }
   },
   "namedInputs": {
@@ -26,5 +33,17 @@
     "sharedGlobals": []
   },
   "useInferencePlugins": false,
-  "defaultBase": "master"
+  "defaultBase": "main",
+  "release": {
+    "projects": ["signalr-client"],
+    "version": {
+      "preserveLocalDependencyProtocols": false,
+      "versionActionsOptions": {
+        "skipLockFileUpdate": true
+      },
+      "git": {
+        "stageChanges": false
+      }
+    }
+  }
 }
