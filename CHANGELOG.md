@@ -7,7 +7,14 @@
 - Publish ESM only; use the main package or `@ssv/signalr-client/testing` exports instead of CommonJS files or legacy deep imports.
 - Require RxJS >=7.8.0 and @microsoft/signalr >=8.0.0.
 
+### Features
+
+- Add opt-in reconnection after clean server closes.
+- Expose the desired status read-only (`desiredStatus`, `desiredStatus$`).
+
 ### Fixes
+
+- Fix retry-budget resets and recovery after failed starts following clean or error closes.
 
 - Dispose native SignalR streaming subscriptions when their RxJS subscriptions unsubscribe, preserving the existing server unsubscribe command.
 
@@ -17,14 +24,6 @@
 - Upgrade Vitest to 5; replace ESLint and Prettier with oxlint and oxfmt.
 - Provide source exports for workspace links and validate that registry manifests contain built exports only.
 - Keep TypeScript on 6.0.3 because Nx 24 cannot load TypeScript 7's compiler API.
-
-Pending changes; versioned notes are generated in
-[GitHub Releases](https://github.com/sketch7/signalr-client/releases).
-
-- **hub connection:** add opt-in reconnection after clean server closes.
-- **hub connection:** expose the desired status read-only (`desiredStatus`, `desiredStatus$`).
-- **hub connection:** fix retry-budget resets and recovery after failed starts
-  following clean or error closes.
 
 ## [5.1.0](https://github.com/sketch7/signalr-client/compare/5.0.1...5.1.0) (2025-01-24)
 
