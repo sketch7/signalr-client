@@ -78,10 +78,10 @@ Extends `@microsoft/signalr`'s `IHttpConnectionOptions`, including `accessTokenF
 
 This will retrieve a hub connection by Key.
 
-| Parameters | Type     | Default | Required | Description        |
-| ---------- | -------- | ------- | -------- | ------------------ |
-| THub       | `THub`   | -       | yes      | Response type.     |
-| key        | `string` | -       | yes      | Unique identifier. |
+| Parameters | Type            | Default      | Required | Description        |
+| ---------- | --------------- | ------------ | -------- | ------------------ |
+| THub       | `HubDefinition` | `UntypedHub` | no       | Hub contract.      |
+| key        | `string`        | -            | yes      | Unique identifier. |
 
 _Return_ `HubConnection<THub>`
 
@@ -136,6 +136,49 @@ _Return_ `Observable<DesiredConnectionStatus>`
 
 - Tells a close the app asked for from one it did not: a `disconnected` connection state while `desiredStatus` is `connected` was not requested.
 
+### Hub definition
+
+```ts
+interface Hero {
+  id: string;
+  name: string;
+}
+interface Entity {
+  id: string;
+}
+interface ChangeEnvelope<T> {
+  payload: T;
+}
+
+interface AppHub {
+  events: {
+    HeroChanged(event: ChangeEnvelope<Hero>): void;
+    Ready(): void;
+  } & {
+    [name: `${string}Changed`]: (event: ChangeEnvelope<Entity>) => void;
+  };
+  methods: {
+    ChangeGroups(groups: string[]): void;
+    GetHero(id: string): Hero; // Promise<Hero> also produces Observable<Hero>
+  };
+  streams: {
+    HeroUpdates(id: string): Hero;
+  };
+}
+
+const hub = factory.get<AppHub>("app");
+hub.on("HeroChanged"); // Observable<ChangeEnvelope<Hero>>
+hub.send("ChangeGroups", ["heroes"]); // Observable<void>
+hub.invoke("GetHero", "1"); // Observable<Hero>
+hub.stream("HeroUpdates", "1"); // Observable<Hero>
+```
+
+Each section is optional. Calls against a missing section are type errors. A section can use named handlers alone; combine specific events and a template-literal index signature with `&` to avoid TypeScript's strict parameter-variance conflict.
+
+`HubConnection<THub extends HubDefinition = UntypedHub>` and `factory.get<THub>(key)` use the same contract. Omitting the hub type selects `UntypedHub`: any string name, `unknown[]` arguments, and `unknown` results (`send` still returns `Observable<void>`). The factory binds your declared contract to the connection; it does not validate the server at runtime.
+
+The package exports `HubDefinition`, `UntypedHub`, and the derived `HubEventName`/`HubEventArgs`/`HubEventResult`, `HubMethodName`/`HubMethodArgs`/`HubMethodResult`, and `HubStreamName`/`HubStreamArgs`/`HubStreamResult` helper types.
+
 ### Methods
 
 ### `connect`
@@ -170,55 +213,40 @@ _Return_ `void`
 
 ### `on`
 
-Subscribe to particular topic.
+```ts
+hub.on("HeroChanged"); // Observable<ChangeEnvelope<Hero>>
+hub.on("Ready"); // Observable<void>
+const entity: string = "Property";
+hub.on(`${entity}Changed`); // Observable<ChangeEnvelope<Entity>>
+```
 
-| Parameters | Type      | Default | Required | Description                                                      |
-| ---------- | --------- | ------- | -------- | ---------------------------------------------------------------- |
-| TResult    | `TResult` | -       | yes      | TResult returned response.                                       |
-| topicName  | `string`  | -       | yes      | Any data that will be dispatched on this topic will be received. |
-
-_Return_ `Observable<TResult>`
+Accepts an `events` name and emits only the handler's first parameter. Additional event arguments are ignored. A handler with no parameters emits `undefined` (`Observable<void>`). Results are inferred; remove explicit `on<TResult>` type arguments.
 
 ### `stream`
 
-Subscribe to particular stream on the server hub.
+```ts
+hub.stream("HeroUpdates", "1"); // Observable<Hero>
+```
 
-- Unsubscribing disposes the native SignalR stream subscription and, while connected, still sends `StreamUnsubscribe`.
+Accepts a `streams` name and its declared `Parameters`. Returns `Observable<ReturnType>` without promise unwrapping. Results are inferred; remove explicit `stream<TResult>` type arguments.
 
-| Parameters | Type      | Default | Required | Description                                                                         |
-| ---------- | --------- | ------- | -------- | ----------------------------------------------------------------------------------- |
-| TResult    | `TResult` | -       | yes      | TResult returned response.                                                          |
-| methodName | `string`  | -       | yes      | `MethodName` which exists on the server hub.                                        |
-| ...args    | `any[]`   | -       | no       | Any parameters which will be send to the server hub when invoking the `MethodName`. |
-
-_Return_ `Observable<TResult>`
+Unsubscribing disposes the native SignalR stream subscription and, while connected, still sends `StreamUnsubscribe`.
 
 ### `send`
 
-Dispatch a message to communicates with the server hub.
+```ts
+hub.send("ChangeGroups", ["heroes"]); // Observable<void>
+```
 
-_note:_ This doesn't return any response. If you need any response from the server hub use `invoke` instead.
-
-| Parameters | Type     | Default | Required | Description                                                                         |
-| ---------- | -------- | ------- | -------- | ----------------------------------------------------------------------------------- |
-| methodName | `string` | -       | yes      | `MethodName` which exists on the server hub.                                        |
-| ...args    | `any[]`  | -       | no       | Any parameters which will be send to the server hub when invoking the `MethodName`. |
-
-_Return_ `Observable<void>`
+Accepts a `methods` name and its declared `Parameters`. Use `invoke` when you need the response. Stream teardown sends the internal `StreamUnsubscribe` command privately; it is not added to your hub's public method names.
 
 ### `invoke`
 
-Dispatch a message to communicates with the server hub and the server hub will return a response.
+```ts
+hub.invoke("GetHero", "1"); // Observable<Hero>
+```
 
-_note:_ If you do not need to wait for any response, use `send` instead.
-
-| Parameters | Type      | Default | Required | Description                                                                         |
-| ---------- | --------- | ------- | -------- | ----------------------------------------------------------------------------------- |
-| TResult    | `TResult` | -       | yes      | TResult returned response.                                                          |
-| methodName | `string`  | -       | yes      | `MethodName` which exists on the server hub.                                        |
-| ...args    | `any[]`   | -       | no       | Any parameters which will be send to the server hub when invoking the `MethodName`. |
-
-_Return_ `Observable<TResult>`
+Accepts a `methods` name and its declared `Parameters`. Returns `Observable<Awaited<ReturnType>>`, so both `Hero` and `Promise<Hero>` handlers produce `Observable<Hero>`. Results are inferred; remove explicit `invoke<TResult>` type arguments.
 
 ### `disconnect`
 

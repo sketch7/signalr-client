@@ -7,7 +7,7 @@ export const RETRY_MAXIMUM_ATTEMPTS = 3;
 export const AUTO_RECONNECT_RECOVER_INTERVAL = 2000;
 
 export interface HeroHub {
-	UpdateHero: string;
+	events: { UpdateHero(hero: string): void };
 }
 
 export function createSUT(retryOptions: ReconnectionStrategyOptions = {}): HubConnection<HeroHub> {

@@ -4,7 +4,7 @@ import { lastValueFrom } from "rxjs";
 import { HubConnection } from "./hub-connection";
 
 describe("HubConnection - native stream disposal", () => {
-	let connection: HubConnection<{ Updates: string }>;
+	let connection: HubConnection<{ streams: { Updates(id?: string): string } }>;
 	let native: NativeHubConnection;
 	let serverClose: () => void;
 	const streams: { connection: NativeHubConnection; observer: IStreamSubscriber<string>; dispose: ReturnType<typeof vi.fn> }[] = [];
@@ -42,7 +42,7 @@ describe("HubConnection - native stream disposal", () => {
 	});
 
 	it("disposes the native subscription once and retains the legacy unsubscribe command", async () => {
-		const subscription = connection.stream<string>("Updates", "first").subscribe();
+		const subscription = connection.stream("Updates", "first").subscribe();
 		expect(streams).toHaveLength(1);
 		subscription.unsubscribe();
 		expect(streams[0].dispose).toHaveBeenCalledTimes(1);
@@ -51,7 +51,7 @@ describe("HubConnection - native stream disposal", () => {
 	});
 
 	it("sends no legacy unsubscribe command when the stream is unsubscribed while disconnected", async () => {
-		const subscription = connection.stream<string>("Updates").subscribe();
+		const subscription = connection.stream("Updates").subscribe();
 		serverClose();
 		expect(connection.connectionState.status).toBe("disconnected");
 		subscription.unsubscribe();
@@ -61,7 +61,7 @@ describe("HubConnection - native stream disposal", () => {
 	});
 
 	it("disposes once when the server completes before the consumer unsubscribes", () => {
-		const subscription = connection.stream<string>("Updates").subscribe();
+		const subscription = connection.stream("Updates").subscribe();
 		streams[0].observer.complete();
 		expect(streams[0].dispose).toHaveBeenCalledTimes(1);
 		subscription.unsubscribe();
@@ -70,7 +70,7 @@ describe("HubConnection - native stream disposal", () => {
 
 	it("disposes an errored native subscription before opening a retry", async () => {
 		const next = vi.fn();
-		const subscription = connection.stream<string>("Updates").subscribe(next);
+		const subscription = connection.stream("Updates").subscribe(next);
 		streams[0].observer.error(new Error("Stream failed"));
 		expect(streams[0].dispose).toHaveBeenCalledTimes(1);
 		expect(streams).toHaveLength(1);
@@ -83,7 +83,7 @@ describe("HubConnection - native stream disposal", () => {
 	});
 
 	it("disposes the old connection's native subscription when setData rebuilds it", async () => {
-		const subscription = connection.stream<string>("Updates").subscribe();
+		const subscription = connection.stream("Updates").subscribe();
 		const original = streams[0];
 		const previousConnection = native;
 		connection.setData(() => ({ token: "updated" }));
@@ -97,9 +97,9 @@ describe("HubConnection - native stream disposal", () => {
 	});
 
 	it("keeps simultaneous stream subscriptions independent", () => {
-		const first = connection.stream<string>("Updates", "first").subscribe();
+		const first = connection.stream("Updates", "first").subscribe();
 		const next = vi.fn();
-		const second = connection.stream<string>("Updates", "second").subscribe(next);
+		const second = connection.stream("Updates", "second").subscribe(next);
 		expect(streams).toHaveLength(2);
 		first.unsubscribe();
 		expect(streams[0].dispose).toHaveBeenCalledTimes(1);

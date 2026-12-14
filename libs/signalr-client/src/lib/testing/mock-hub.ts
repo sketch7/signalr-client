@@ -58,22 +58,4 @@ export class MockSignalRHubConnection {
 		// console.log(">> [mock conn] onclose");
 		this.backend.registerOnclose(cb);
 	}
-
-	// stream<T = any>(methodName: string, ...args: any[]): signalr.IStreamResult<T> {
-	// 	throw new Error("Method not implemented.");
-	// }
-	// send(methodName: string, ...args: any[]): Promise<void> {
-	// 	throw new Error("Method not implemented.");
-	// }
-	// invoke<T = any>(methodName: string, ...args: any[]): Promise<T> {
-	// 	throw new Error("Method not implemented.");
-	// }
-	// on(methodName: string, newMethod: (...args: any[]) => void): void {
-	// 	throw new Error("Method not implemented.");
-	// }
-	// off(methodName: string): void;
-	// off(methodName: string, method: (...args: any[]) => void): void;
-	// off(methodName: any, method?: any) {
-	// 	throw new Error("Method not implemented.");
-	// }
 }

@@ -8,6 +8,36 @@
 - Publish ESM only; use the main package or `@ssv/signalr-client/testing` exports instead of CommonJS files or legacy deep imports.
 - Require RxJS >=7.8.0 and @microsoft/signalr >=8.0.0.
 
+- Replace flat hub names and explicit `on<TResult>` / `invoke<TResult>` / `stream<TResult>` generics with a single hub contract containing optional `events`, `methods`, and `streams` sections. Arguments and results are inferred; omitted hub types use `unknown` results. Internal `StreamUnsubscribe` is no longer added to public method names.
+
+Before:
+
+```ts
+interface HeroHub {
+  HeroChanged: string;
+  GetHero: string;
+  HeroUpdates: string;
+}
+const hub = factory.get<HeroHub>("hero");
+hub.on<Hero>("HeroChanged");
+hub.invoke<Hero>("GetHero", "1");
+hub.stream<Hero>("HeroUpdates", "1");
+```
+
+After:
+
+```ts
+interface HeroHub {
+  events: { HeroChanged(hero: Hero): void };
+  methods: { GetHero(id: string): Promise<Hero> };
+  streams: { HeroUpdates(id: string): Hero };
+}
+const hub = factory.get<HeroHub>("hero");
+hub.on("HeroChanged"); // Observable<Hero>; only the first event argument is forwarded
+hub.invoke("GetHero", "1"); // Observable<Hero>
+hub.stream("HeroUpdates", "1"); // Observable<Hero>
+```
+
 ### Features
 
 - Add opt-in reconnection after clean server closes.

@@ -2,11 +2,13 @@ import { HttpTransportType } from "@microsoft/signalr";
 
 import { HubConnection } from "./hub-connection";
 import type { HubConnectionOptions } from "./hub-connection.model";
+import type { HubDefinition, UntypedHub } from "./hub-definition";
 import type { Dictionary } from "./utils/dictionary";
 
 export class HubConnectionFactory {
 	private source = "HubConnectionFactory ::";
-	private hubConnections: Dictionary<HubConnection<unknown>> = {};
+	// Store connections without an application contract; get() binds the caller's hub definition.
+	private hubConnections: Dictionary<HubConnection<HubDefinition>> = {};
 
 	create(...connectionOptions: HubConnectionOptions[]): this {
 		for (const connectionOption of connectionOptions) {
@@ -24,12 +26,12 @@ export class HubConnectionFactory {
 				connectionOption.options.transport = HttpTransportType.WebSockets;
 			}
 
-			this.hubConnections[connectionOption.key] = new HubConnection<unknown>(connectionOption);
+			this.hubConnections[connectionOption.key] = new HubConnection<HubDefinition>(connectionOption);
 		}
 		return this;
 	}
 
-	get<THub>(key: string): HubConnection<THub> {
+	get<THub extends HubDefinition = UntypedHub>(key: string): HubConnection<THub> {
 		const hub = this.hubConnections[key];
 		if (hub) {
 			return hub;
