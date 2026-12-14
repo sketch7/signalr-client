@@ -9,7 +9,7 @@
 [![CI](https://github.com/sketch7/signalr-client/actions/workflows/ci.yml/badge.svg)](https://github.com/sketch7/signalr-client/actions/workflows/ci.yml)
 [![npm version](https://badge.fury.io/js/%40ssv%2Fsignalr-client.svg)](https://badge.fury.io/js/%40ssv%2Fsignalr-client)
 
-SignalR client library built on top of **@aspnet/signalr**. This gives you more features and easier to use.
+SignalR client library built on top of **@microsoft/signalr**. This gives you more features and easier to use.
 
 **Quick links**
 
@@ -44,8 +44,21 @@ SignalR client library built on top of **@aspnet/signalr**. This gives you more 
 Get library via [npm]
 
 ```bash
-npm install @ssv/signalr-client @microsoft/signalr
+npm install @ssv/signalr-client @microsoft/signalr rxjs
 ```
+
+Version 6 is **ESM-only** and requires **Node.js >=24.15.0**, **@microsoft/signalr >=8.0.0** and **RxJS >=7.8.0**. Use ES module imports; CommonJS bundles and legacy deep imports are no longer provided.
+
+```ts
+import { HubConnectionFactory } from "@ssv/signalr-client";
+import { MockSignalRHubConnectionBuilder } from "@ssv/signalr-client/testing";
+```
+
+The published package contains built JavaScript and declarations. A sibling workspace linking this repository may enable `customConditions: ["@ssv/source"]` to resolve the TypeScript sources directly; that condition is stripped from the published manifest, so registry consumers with the same compiler setting still resolve the built files.
+
+### Development
+
+Use the pinned Node version and pnpm 12.29.0. Run `pnpm install --frozen-lockfile`, then `pnpm fmt:check`, `pnpm lint`, `pnpm test` and `pnpm build`. The build type-checks with TypeScript 6 before tsdown emits the ESM package in `dist`. `pnpm start` rebuilds on changes; `pnpm tdd` runs the Vitest UI. Preview publication with `pnpm release --dry-run --tag rc`.
 
 ## API Documentation
 
@@ -61,6 +74,23 @@ There are **three simple steps**:
 3. Somewhere in your components/services you need:
    - Inject `HubConnectionFactory` and call method `get` by passing the `key` for a specific hub connection, this will return `HubConnection`
    - Use `HubConnection` to use enhanced signalr features
+
+### SignalR timeouts
+
+Use `configureSignalRHubConnection` to set timeouts after each underlying connection is built. Coordinate these values with the server; a server timeout should allow enough time for its keep-alive interval.
+
+```ts
+factory.create({
+  key: "hero",
+  endpointUri: "/hero",
+  configureSignalRHubConnection: hub => {
+    hub.serverTimeoutInMilliseconds = 60000;
+    hub.keepAliveIntervalInMilliseconds = 15000;
+  },
+});
+```
+
+The wrapper owns reconnection, including failed starts and query-data refresh. Enable neither native automatic reconnect nor stateful reconnect alongside it without a separate integration design.
 
 ## Angular Adapter
 

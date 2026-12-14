@@ -1,5 +1,23 @@
 # Changelog
 
+## 6.0.0
+
+### Breaking changes
+
+- Publish ESM only; use the main package or `@ssv/signalr-client/testing` exports instead of CommonJS files or legacy deep imports.
+- Require Node.js >=24.15.0, RxJS >=7.8.0 and @microsoft/signalr >=8.0.0.
+
+### Fixes
+
+- Dispose native SignalR streaming subscriptions when their RxJS subscriptions unsubscribe, preserving the existing server unsubscribe command.
+
+### Tooling
+
+- Migrate Nx to 24.1.1 and replace Rollup with a type-checked tsdown build.
+- Upgrade Vitest to 5; replace ESLint and Prettier with oxlint and oxfmt.
+- Provide source exports for workspace links and validate that registry manifests contain built exports only.
+- Keep TypeScript on 6.0.3 because Nx 24 cannot load TypeScript 7's compiler API.
+
 Pending changes; versioned notes are generated in
 [GitHub Releases](https://github.com/sketch7/signalr-client/releases).
 
