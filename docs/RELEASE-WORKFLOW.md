@@ -2,7 +2,7 @@
 In order to release follow the following procedure.
 
  - Create branch e.g. `feature/xyz`.. *onces changes are ready...*
- - Create a PR from `feature/xyz` to `master`
+ - Create a PR from `feature/xyz` to `main`
 
 ## Stable Versions
  - Create PR to version branch e.g. `3.x`

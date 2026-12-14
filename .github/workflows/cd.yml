@@ -2,7 +2,7 @@ name: CD
 
 on:
   push:
-    branches: [master, "v*", "*.x"]
+    branches: [main, "v*", "*.x"]
     paths-ignore: ["**.md"]
   workflow_dispatch:
     inputs:
@@ -51,7 +51,7 @@ jobs:
     needs: publish
     if: >-
       !cancelled() && needs.publish.result == 'success' &&
-      github.event_name == 'push' && github.ref_name == 'master'
+      github.event_name == 'push' && github.ref_name == 'main'
     uses: sketch7/.github/.github/workflows/prepare-release.yml@release-v2
     with:
       base-version: ${{ needs.publish.outputs.baseVersion }}
@@ -71,6 +71,6 @@ jobs:
     uses: sketch7/.github/.github/workflows/node-bump-main.yml@release-v2
     with:
       released-version: ${{ needs.publish.outputs.version }}
-      default-branch: master
+      default-branch: main
     secrets:
       token: ${{ secrets.GH_PAT }}
