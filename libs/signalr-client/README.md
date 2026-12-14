@@ -116,7 +116,7 @@ hub.on(`${entity}Changed`); // inferred, no cast needed
 - Each section is optional; calls against a missing section are type errors.
 - Use `&` when combining specific events and a template-literal index signature to avoid TypeScript's strict parameter-variance conflict. Named handlers alone need no intersection.
 - `on` forwards only the first event argument; a handler with no parameters emits `undefined` (`Observable<void>`).
-- `invoke` unwraps promise results; `stream` emits the declared return type unchanged.
+- `invoke` and `stream` unwrap promise results to the resolved result or item type.
 - Omit the hub type for `UntypedHub`: any string name, `unknown[]` arguments, and `unknown` results.
 - Version 6 removes explicit result generics from `on`, `invoke`, and `stream`; declare results in the hub contract.
 

@@ -213,8 +213,8 @@ export class HubConnection<THub extends HubDefinition = UntypedHub> {
 		type TResult = HubEventResult<THub, TName>;
 		const stream$ = new Observable<TResult>(observer => {
 			const updateEvent = (latestValue: TResult) => observer.next(latestValue);
-			this.hubConnection.on(methodName.toString(), updateEvent);
-			return () => this.hubConnection.off(methodName.toString(), updateEvent);
+			this.hubConnection.on(methodName, updateEvent);
+			return () => this.hubConnection.off(methodName, updateEvent);
 		});
 
 		return this.activateStreamWithRetry(stream$);
@@ -224,7 +224,7 @@ export class HubConnection<THub extends HubDefinition = UntypedHub> {
 	stream<TName extends HubStreamName<THub>>(methodName: TName, ...args: HubStreamArgs<THub, TName>): Observable<HubStreamResult<THub, TName>> {
 		type TResult = HubStreamResult<THub, TName>;
 		const stream$ = new Observable<TResult>(observer => {
-			const subscription = this.hubConnection.stream<TResult>(methodName.toString(), ...args).subscribe({
+			const subscription = this.hubConnection.stream<TResult>(methodName, ...args).subscribe({
 				closed: false,
 				next: item => observer.next(item),
 				error: err => {

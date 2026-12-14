@@ -13,16 +13,4 @@ export {
 } from "./hub-connection.model";
 
 export { VERSION } from "./version";
-export type {
-	HubDefinition,
-	UntypedHub,
-	HubEventName,
-	HubEventArgs,
-	HubEventResult,
-	HubMethodName,
-	HubMethodArgs,
-	HubMethodResult,
-	HubStreamName,
-	HubStreamArgs,
-	HubStreamResult,
-} from "./hub-definition";
+export type { HubDefinition, UntypedHub } from "./hub-definition";

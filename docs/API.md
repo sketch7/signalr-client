@@ -177,7 +177,7 @@ Each section is optional. Calls against a missing section are type errors. A sec
 
 `HubConnection<THub extends HubDefinition = UntypedHub>` and `factory.get<THub>(key)` use the same contract. Omitting the hub type selects `UntypedHub`: any string name, `unknown[]` arguments, and `unknown` results (`send` still returns `Observable<void>`). The factory binds your declared contract to the connection; it does not validate the server at runtime.
 
-The package exports `HubDefinition`, `UntypedHub`, and the derived `HubEventName`/`HubEventArgs`/`HubEventResult`, `HubMethodName`/`HubMethodArgs`/`HubMethodResult`, and `HubStreamName`/`HubStreamArgs`/`HubStreamResult` helper types.
+The public hub types are `HubDefinition` and `UntypedHub`. Overloaded handlers resolve to the last overload for arguments and results.
 
 ### Methods
 
@@ -228,7 +228,7 @@ Accepts an `events` name and emits only the handler's first parameter. Additiona
 hub.stream("HeroUpdates", "1"); // Observable<Hero>
 ```
 
-Accepts a `streams` name and its declared `Parameters`. Returns `Observable<ReturnType>` without promise unwrapping. Results are inferred; remove explicit `stream<TResult>` type arguments.
+Accepts a `streams` name and its declared `Parameters`. Returns `Observable<Awaited<ReturnType>>`, so both `Hero` and `Promise<Hero>` handlers produce `Observable<Hero>`. Results are inferred; remove explicit `stream<TResult>` type arguments.
 
 Unsubscribing disposes the native SignalR stream subscription and, while connected, still sends `StreamUnsubscribe`.
 

@@ -3,7 +3,25 @@ type HubSection<THub, TSection extends keyof HubDefinition> = TSection extends k
 type HandlerName<TSection> = Extract<{ [TName in keyof TSection]: TSection[TName] extends HubHandler ? TName : never }[keyof TSection], string>;
 type Handler<TSection, TName extends PropertyKey> = TName extends keyof TSection ? Extract<TSection[TName], HubHandler> : never;
 
-/** Optional server-to-client events, client-to-server methods, and server streams. Each section maps names to handler signatures. */
+/**
+ * Optional server-to-client events, client-to-server methods, and server streams. Each section maps names to handler signatures.
+ *
+ * @example
+ * ```ts
+ * interface Hero { id: string }
+ * interface AppHub {
+ *   events: { HeroChanged(hero: Hero): void };
+ *   methods: { GetHero(id: string): Promise<Hero> };
+ *   streams: { HeroUpdates(id: string): Promise<Hero> };
+ * }
+ * const hub = factory.get<AppHub>("app");
+ * hub.on("HeroChanged"); // Observable<Hero>
+ * hub.invoke("GetHero", "1"); // Observable<Hero>
+ * hub.stream("HeroUpdates", "1"); // Observable<Hero>
+ * ```
+ *
+ * @remarks Overloaded handlers resolve to the last overload for arguments and results.
+ */
 export interface HubDefinition {
 	events?: object;
 	methods?: object;
@@ -38,5 +56,7 @@ export type HubMethodResult<THub extends HubDefinition, TName extends HubMethodN
 export type HubStreamName<THub extends HubDefinition> = HandlerName<HubSection<THub, "streams">>;
 /** Arguments accepted by a server stream. */
 export type HubStreamArgs<THub extends HubDefinition, TName extends HubStreamName<THub>> = Parameters<Handler<HubSection<THub, "streams">, TName>>;
-/** Item returned by a server stream, without promise unwrapping. */
-export type HubStreamResult<THub extends HubDefinition, TName extends HubStreamName<THub>> = ReturnType<Handler<HubSection<THub, "streams">, TName>>;
+/** Awaited item returned by a server stream. */
+export type HubStreamResult<THub extends HubDefinition, TName extends HubStreamName<THub>> = Awaited<
+	ReturnType<Handler<HubSection<THub, "streams">, TName>>
+>;

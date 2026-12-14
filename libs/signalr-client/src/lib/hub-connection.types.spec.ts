@@ -2,19 +2,7 @@ import type { Observable } from "rxjs";
 import { expectTypeOf } from "vitest";
 
 import { HubConnection, HubConnectionFactory } from "./signalr-client";
-import type {
-	HubDefinition,
-	UntypedHub,
-	HubEventName,
-	HubEventArgs,
-	HubEventResult,
-	HubMethodName,
-	HubMethodArgs,
-	HubMethodResult,
-	HubStreamName,
-	HubStreamArgs,
-	HubStreamResult,
-} from "./signalr-client";
+import type { UntypedHub } from "./signalr-client";
 
 interface Entity {
 	id: string;
@@ -62,7 +50,7 @@ function typedCalls(connection: HubConnection<AppHub>, factory: HubConnectionFac
 	connection.send("Search", "hero", 10);
 	connection.send("Notify", "1", "2");
 	expectTypeOf(connection.stream("HeroUpdates", "1")).toEqualTypeOf<Observable<Hero>>();
-	expectTypeOf(connection.stream("AsyncItems")).toEqualTypeOf<Observable<Promise<Hero>>>();
+	expectTypeOf(connection.stream("AsyncItems")).toEqualTypeOf<Observable<Hero>>();
 	expectTypeOf(factory.get<AppHub>("app")).toEqualTypeOf<HubConnection<AppHub>>();
 
 	// @ts-expect-error Unknown event name.
@@ -138,21 +126,28 @@ function untypedCalls(connection: HubConnection, factory: HubConnectionFactory) 
 	expectTypeOf(new HubConnection({ key: "app", endpointUri: "/app" })).toEqualTypeOf<HubConnection<UntypedHub>>();
 }
 
+function optionalMethods(connection: HubConnection<{ methods?: AppHub["methods"] }>) {
+	expectTypeOf(connection.invoke("GetHero", "1")).toEqualTypeOf<Observable<Hero>>();
+	expectTypeOf(connection.send("ChangeGroups", ["heroes"])).toEqualTypeOf<Observable<void>>();
+	// @ts-expect-error Optional methods still enforce their argument types.
+	connection.invoke("GetHero", 1);
+	// @ts-expect-error Optional methods still enforce their names.
+	connection.send("Missing");
+}
+
+function migrationGuards(factory: HubConnectionFactory) {
+	// @ts-expect-error Legacy flat hubs must migrate to the section-based definition.
+	new HubConnection<{ UpdateHero: string }>({ key: "hero", endpointUri: "/hero" });
+	// @ts-expect-error The factory also rejects legacy flat hubs.
+	factory.get<{ UpdateHero: string }>("hero");
+	// @ts-expect-error Use the default UntypedHub instead of unknown.
+	factory.get<unknown>("hero");
+}
+
 it("derives names, arguments and results from hub sections", () => {
 	expectTypeOf(typedCalls).toBeFunction();
 	expectTypeOf(missingSections).toBeFunction();
 	expectTypeOf(untypedCalls).toBeFunction();
-	expectTypeOf<AppHub>().toExtend<HubDefinition>();
-	expectTypeOf<HubEventName<AppHub>>().toEqualTypeOf<`${string}Changed` | "Message" | "Ready" | "Optional">();
-	expectTypeOf<HubEventArgs<AppHub, "HeroChanged">>().toEqualTypeOf<[event: Envelope<Hero>]>();
-	expectTypeOf<HubEventResult<AppHub, "HeroChanged">>().toEqualTypeOf<Envelope<Hero>>();
-	expectTypeOf<HubMethodName<AppHub>>().toEqualTypeOf<keyof AppHub["methods"]>();
-	expectTypeOf<HubMethodArgs<AppHub, "GetHero">>().toEqualTypeOf<[id: string]>();
-	expectTypeOf<HubMethodResult<AppHub, "GetHeroAsync">>().toEqualTypeOf<Hero>();
-	expectTypeOf<HubStreamName<AppHub>>().toEqualTypeOf<keyof AppHub["streams"]>();
-	expectTypeOf<HubStreamArgs<AppHub, "HeroUpdates">>().toEqualTypeOf<[id: string]>();
-	expectTypeOf<HubStreamResult<AppHub, "HeroUpdates">>().toEqualTypeOf<Hero>();
-	expectTypeOf<HubEventName<{}>>().toEqualTypeOf<never>();
-	expectTypeOf<HubMethodName<{}>>().toEqualTypeOf<never>();
-	expectTypeOf<HubStreamName<{}>>().toEqualTypeOf<never>();
+	expectTypeOf(optionalMethods).toBeFunction();
+	expectTypeOf(migrationGuards).toBeFunction();
 });
