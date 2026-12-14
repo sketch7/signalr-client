@@ -6,7 +6,7 @@ import { HubConnection } from "./hub-connection";
 describe("HubConnection - native stream disposal", () => {
 	let connection: HubConnection<{ Updates: string }>;
 	let native: NativeHubConnection;
-	const streams: { observer: IStreamSubscriber<string>; dispose: ReturnType<typeof vi.fn> }[] = [];
+	const streams: { connection: NativeHubConnection; observer: IStreamSubscriber<string>; dispose: ReturnType<typeof vi.fn> }[] = [];
 
 	beforeEach(async () => {
 		vi.useFakeTimers();
@@ -22,7 +22,7 @@ describe("HubConnection - native stream disposal", () => {
 				vi.spyOn(hub, "stream").mockImplementation(() => ({
 					subscribe: observer => {
 						const dispose = vi.fn();
-						streams.push({ observer, dispose });
+						streams.push({ connection: hub, observer, dispose });
 						return { dispose };
 					},
 				}));
@@ -41,10 +41,45 @@ describe("HubConnection - native stream disposal", () => {
 		const subscription = connection.stream<string>("Updates", "first").subscribe();
 		expect(streams).toHaveLength(1);
 		subscription.unsubscribe();
-		subscription.unsubscribe();
 		expect(streams[0].dispose).toHaveBeenCalledTimes(1);
 		await vi.advanceTimersByTimeAsync(1);
 		expect(native.send).toHaveBeenCalledExactlyOnceWith("StreamUnsubscribe", "Updates", "first");
+	});
+
+	it("disposes once when the server completes before the consumer unsubscribes", () => {
+		const subscription = connection.stream<string>("Updates").subscribe();
+		streams[0].observer.complete();
+		expect(streams[0].dispose).toHaveBeenCalledTimes(1);
+		subscription.unsubscribe();
+		expect(streams[0].dispose).toHaveBeenCalledTimes(1);
+	});
+
+	it("disposes an errored native subscription before opening a retry", async () => {
+		const next = vi.fn();
+		const subscription = connection.stream<string>("Updates").subscribe(next);
+		streams[0].observer.error(new Error("Stream failed"));
+		expect(streams[0].dispose).toHaveBeenCalledTimes(1);
+		expect(streams).toHaveLength(1);
+		await vi.advanceTimersByTimeAsync(1);
+		expect(streams).toHaveLength(2);
+		expect(streams[1].dispose).not.toHaveBeenCalled();
+		streams[1].observer.next("retry result");
+		expect(next).toHaveBeenCalledExactlyOnceWith("retry result");
+		subscription.unsubscribe();
+	});
+
+	it("disposes the old connection's native subscription when setData rebuilds it", async () => {
+		const subscription = connection.stream<string>("Updates").subscribe();
+		const original = streams[0];
+		const previousConnection = native;
+		connection.setData(() => ({ token: "updated" }));
+		await vi.advanceTimersByTimeAsync(0);
+		expect(native).not.toBe(previousConnection);
+		expect(original.connection).toBe(previousConnection);
+		expect(original.dispose).toHaveBeenCalledTimes(1);
+		expect(streams.at(-1)?.connection).toBe(native);
+		expect(streams.at(-1)?.dispose).not.toHaveBeenCalled();
+		subscription.unsubscribe();
 	});
 
 	it("keeps simultaneous stream subscriptions independent", () => {
