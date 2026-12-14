@@ -8,7 +8,7 @@
   "volta": {
     "node": "24.22.1"
   },
-  "version": "5.1.0",
+  "version": "6.0.0",
   "versionSuffix": "",
   "description": "SignalR client library built on top of @microsoft/signalr. This gives you more features and easier to use.",
   "homepage": "https://github.com/sketch7/signalr-client",
