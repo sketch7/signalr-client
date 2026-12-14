@@ -43,6 +43,7 @@ export class HubConnection<THub> {
 	private _key: string;
 	private source: string;
 	private hubConnection!: SignalRHubConnection;
+	private stopping = false;
 	private retry: ReconnectionStrategyOptions;
 	private hubConnectionOptions$: BehaviorSubject<HubConnectionOptions>;
 	private _connectionState$ = new BehaviorSubject<ConnectionState>(disconnectedState);
@@ -216,9 +217,12 @@ export class HubConnection<THub> {
 
 	private _disconnect(): Observable<void> {
 		// console.warn("[_disconnect] init", this.internalConnStatus$.value, this._connectionState$.value);
-		return this._connectionState$.value.status !== ConnectionStatus.disconnected
-			? from(this.hubConnection.stop())
-			: emptyNext();
+		if (this._connectionState$.value.status === ConnectionStatus.disconnected) {
+			return emptyNext();
+		}
+		// A local stop (including setData) must not schedule a clean-close reconnect.
+		this.stopping = true;
+		return from(this.hubConnection.stop().finally(() => this.stopping = false));
 	}
 
 	private untilDisconnects$(): Observable<void> {
@@ -292,12 +296,15 @@ export class HubConnection<THub> {
 	}
 
 	private reconnectOnDisconnect$(): Observable<void> {
-		const onServerErrorDisconnect$ = this._connectionState$.pipe(
-			filter(x => x.status === ConnectionStatus.disconnected && x.reason === errorReasonName),
+		const onServerDisconnect$ = this._connectionState$.pipe(
+			filter(x => x.status === ConnectionStatus.disconnected
+				&& this.desiredState$.value === DesiredConnectionStatus.connected
+				&& (x.reason === errorReasonName
+					|| (!x.reason && !this.stopping && this.hubConnectionOptions$.value.options?.reconnectOnCleanClose === true))),
 		);
 
 		// this is a fallback for when max attempts are reached and will emit to reset the max attempt after a duration
-		const maxAttemptReset$ = onServerErrorDisconnect$.pipe(
+		const maxAttemptReset$ = onServerDisconnect$.pipe(
 			switchMap(() => this._connectionState$.pipe(
 				switchMap(() => timer(this.retry.autoReconnectRecoverInterval || 900000)), // 15 minutes default
 				take(1),
@@ -318,7 +325,7 @@ export class HubConnection<THub> {
 			onDisconnect$,
 			maxAttemptReset$,
 		).pipe(
-			switchMap(() => onServerErrorDisconnect$.pipe(
+			switchMap(() => onServerDisconnect$.pipe(
 				scan(attempts => attempts += 1, 0),
 				map(retryCount => ({
 					retryCount,

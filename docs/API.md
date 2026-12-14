@@ -48,6 +48,21 @@ Allow you register one or more hub connections.
 | defaultData | `() => Dictionary<string>` | -       | no       | key value pair to be sent as query string to the server. This can be extended or overridden from `connect` or `setData` |
 | protocol    | `IHubProtocol`             | -       | no       | Signalr connection protocol.                                                                                            |
 
+#### ConnectionOptions
+
+Extends `@microsoft/signalr`'s `IHttpConnectionOptions`, including `accessTokenFactory`.
+
+| Name                  | Type                          | Default | Required | Description |
+|-----------------------|-------------------------------|---------|----------|-------------|
+| reconnectOnCleanClose | `boolean`                     | `false` | no       | Reconnect after a close without an error while the desired connection state is connected. Uses the same retry strategy and attempt budget as error closes. |
+| retry                 | `ReconnectionStrategyOptions` | -       | no       | Backoff strategy, `maximumAttempts` and `autoReconnectRecoverInterval` (milliseconds or a `Date`, defaults to 15 minutes). |
+
+- Enable `reconnectOnCleanClose` for servers using `CloseOnAuthenticationExpiration = true`; all clean server closes are eligible, because SignalR does not expose an authentication-expiry close reason.
+- Each reconnect evaluates the data factories again and SignalR invokes `accessTokenFactory` again. Factories should read or refresh the current token rather than capture the initial token.
+- `disconnect()` clears the desired connection state and cancels pending retries, including recovery after exhausting `maximumAttempts`. `dispose()` also stops automatic reconnects.
+- Local connection rebuilds caused by `setData()` retain their existing reconnect behavior without scheduling an extra clean-close retry.
+- See the [README example](../README.md#reconnect-after-a-clean-server-close).
+
 
 
 ### `get`
@@ -105,6 +120,8 @@ Subscribes for connection state updates.
 
 *Return* `Observable<ConnectionState>`
 
+- A close with an error emits `{ status: "disconnected", reason: "error", data: { name, message } }`.
+- A clean close emits `{ status: "disconnected" }`. This does not distinguish an expired token from another clean server close or a user-requested disconnect. Automatic reconnection also checks the desired connection state.
 
 
 ### Methods

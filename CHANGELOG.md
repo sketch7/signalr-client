@@ -1,3 +1,9 @@
+## Unreleased
+
+### Features
+
+- **hub connection:** add opt-in `options.reconnectOnCleanClose` for clean server closes, including ASP.NET `CloseOnAuthenticationExpiration`; reuse the existing backoff, maximum attempts and recovery interval, and re-evaluate token/data factories on reconnect. User disconnects and local connection rebuilds do not trigger clean-close retries.
+
 ## [5.1.0](https://github.com/sketch7/signalr-client/compare/5.0.1...5.1.0) (2025-01-24)
 
 ### Features

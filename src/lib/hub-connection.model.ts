@@ -46,6 +46,11 @@ export interface HubConnectionOptions {
 }
 
 export interface ConnectionOptions extends IHttpConnectionOptions {
+	/**
+	 * Reconnect after a close without an error while the connection is still wanted.
+	 * Uses the same retry strategy as error closes. Defaults to false.
+	 */
+	reconnectOnCleanClose?: boolean;
 	retry?: ReconnectionStrategyOptions;
 }
 
