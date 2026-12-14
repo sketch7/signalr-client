@@ -162,6 +162,35 @@ const data$$ = hubConnection.on<string>("Send").subscribe(val => {
 });
 ```
 
+### Reconnect after a clean server close
+
+```ts
+const hubFactory = new HubConnectionFactory();
+hubFactory.create({
+  key: "notifications",
+  endpointUri: "/notifications",
+  options: {
+    reconnectOnCleanClose: true,
+    accessTokenFactory: () => getCurrentAccessToken(),
+    retry: {
+      backOffStrategy: { delayRetriesMs: 1000, maxDelayRetriesMs: 30000 },
+      maximumAttempts: 10,
+      autoReconnectRecoverInterval: 900000
+    }
+  }
+});
+
+const hub = hubFactory.get("notifications");
+hub.connect().subscribe();
+// On logout, call hub.disconnect() to cancel pending reconnects.
+```
+
+* Enable this for ASP.NET `CloseOnAuthenticationExpiration = true`. It defaults
+  to `false` and applies to all clean server closes while the hub is wanted.
+* Reconnects read fresh tokens and query data. Start retries and close retries
+  use `maximumAttempts`; exhausted retries resume after the recovery interval.
+  See [ConnectionOptions](docs/API.md#connectionoptions) for details.
+
 ### Contributions
 
 Check out the [development guide][developmentWorkflowWiki].

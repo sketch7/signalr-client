@@ -4,8 +4,7 @@ import {
 	delayWhen, distinctUntilChanged, takeUntil, retry,
 	scan,
 	catchError,
-	skip,
-	take,
+	pairwise,
 } from "rxjs/operators";
 import {
 	HubConnection as SignalRHubConnection,
@@ -34,6 +33,12 @@ export class HubConnection<THub> {
 	/** Gets the connection state. */
 	get connectionState$(): Observable<ConnectionState> { return this._connectionState$.asObservable(); }
 
+	/** Gets whether the app wants the hub connected (`connect`) or disconnected (`disconnect`), whatever the connection state. */
+	get desiredStatus(): DesiredConnectionStatus { return this._desiredStatus$.value; }
+
+	/** Gets the desired status updates; tells a close the app asked for from one it did not. */
+	get desiredStatus$(): Observable<DesiredConnectionStatus> { return this._desiredStatus$.asObservable(); }
+
 	/** Gets the key for the hub client. */
 	get key(): string { return this._key; }
 
@@ -43,10 +48,12 @@ export class HubConnection<THub> {
 	private _key: string;
 	private source: string;
 	private hubConnection!: SignalRHubConnection;
+	private stopping = false;
 	private retry: ReconnectionStrategyOptions;
+	private reconnectOnCleanClose: boolean;
 	private hubConnectionOptions$: BehaviorSubject<HubConnectionOptions>;
 	private _connectionState$ = new BehaviorSubject<ConnectionState>(disconnectedState);
-	private desiredState$ = new BehaviorSubject<DesiredConnectionStatus>(DesiredConnectionStatus.disconnected);
+	private _desiredStatus$ = new BehaviorSubject<DesiredConnectionStatus>(DesiredConnectionStatus.disconnected);
 	private internalConnStatus$ = new BehaviorSubject<InternalConnectionStatus>(InternalConnectionStatus.disconnected);
 	private connectionBuilder = new SignalRHubConnectionBuilder();
 	private readonly _destroy$ = new Subject<void>();
@@ -61,6 +68,7 @@ export class HubConnection<THub> {
 		this.source = `[${connectionOption.key}] HubConnection ::`;
 
 		this.retry = connectionOption.options && connectionOption.options.retry ? connectionOption.options.retry : {};
+		this.reconnectOnCleanClose = connectionOption.options?.reconnectOnCleanClose ?? false;
 		this.hubConnectionOptions$ = new BehaviorSubject<HubConnectionOptions>(connectionOption);
 
 		const connection$ = this.hubConnectionOptions$.pipe(
@@ -99,7 +107,7 @@ export class HubConnection<THub> {
 			)),
 			takeUntil(this._destroy$),
 		);
-		const desiredDisconnected$ = this.desiredState$.pipe(
+		const desiredDisconnected$ = this._desiredStatus$.pipe(
 			filter(status => status === DesiredConnectionStatus.disconnected),
 			// eslint-disable-next-line max-len
 			// tap(status => console.warn(">>>> [desiredDisconnected$] desired disconnected", { internalConnStatus$: this.internalConnStatus$.value, desiredStatus: status })),
@@ -127,7 +135,7 @@ export class HubConnection<THub> {
 
 	connect(data?: () => Dictionary<string>): Observable<void> {
 		// console.warn("[connect] init", data);
-		this.desiredState$.next(DesiredConnectionStatus.connected);
+		this._desiredStatus$.next(DesiredConnectionStatus.connected);
 		if (this._connectionState$.value.status !== ConnectionStatus.disconnected) {
 			console.warn(`${this.source} session already connecting/connected`);
 			return emptyNext();
@@ -153,7 +161,7 @@ export class HubConnection<THub> {
 
 	disconnect(): Observable<void> {
 		// console.warn("[disconnect] init");
-		this.desiredState$.next(DesiredConnectionStatus.disconnected);
+		this._desiredStatus$.next(DesiredConnectionStatus.disconnected);
 		return this.untilDisconnects$();
 	}
 
@@ -207,7 +215,7 @@ export class HubConnection<THub> {
 
 	dispose(): void {
 		this.disconnect();
-		this.desiredState$.complete();
+		this._desiredStatus$.complete();
 		this._connectionState$.complete();
 		this.internalConnStatus$.complete();
 		this._destroy$.next();
@@ -216,9 +224,14 @@ export class HubConnection<THub> {
 
 	private _disconnect(): Observable<void> {
 		// console.warn("[_disconnect] init", this.internalConnStatus$.value, this._connectionState$.value);
-		return this._connectionState$.value.status !== ConnectionStatus.disconnected
-			? from(this.hubConnection.stop())
-			: emptyNext();
+		if (this._connectionState$.value.status === ConnectionStatus.disconnected) {
+			return emptyNext();
+		}
+		// A local stop (including setData) must not schedule a clean-close reconnect.
+		this.stopping = true;
+		return from(this.hubConnection.stop().finally(() => {
+			this.stopping = false;
+		}));
 	}
 
 	private untilDisconnects$(): Observable<void> {
@@ -229,7 +242,7 @@ export class HubConnection<THub> {
 	}
 
 	private untilDesiredDisconnects$(): Observable<void> {
-		return this.desiredState$.pipe(
+		return this._desiredStatus$.pipe(
 			first(state => state === DesiredConnectionStatus.disconnected),
 			map(() => undefined),
 		);
@@ -261,6 +274,10 @@ export class HubConnection<THub> {
 					return timer(nextRetryMs);
 				}
 			}),
+			catchError(error => {
+				this.markRetryExhausted();
+				return throwError(() => error);
+			}),
 			tap(() => this.internalConnStatus$.next(InternalConnectionStatus.connected)),
 			tap(() => this._connectionState$.next(connectedState)),
 			takeUntil(this.untilDesiredDisconnects$()),
@@ -291,66 +308,64 @@ export class HubConnection<THub> {
 		return data;
 	}
 
+	private shouldReconnect(state: ConnectionState): boolean {
+		return state.status === ConnectionStatus.disconnected
+			&& this._desiredStatus$.value === DesiredConnectionStatus.connected
+			&& (state.reason === errorReasonName
+				|| (!state.reason && !this.stopping && this.reconnectOnCleanClose));
+	}
+
+	private markRetryExhausted(): void {
+		this.internalConnStatus$.next(InternalConnectionStatus.disconnected);
+		this._connectionState$.next({
+			status: ConnectionStatus.disconnected,
+			reason: errorCodes.retryLimitsReached,
+		});
+	}
+
 	private reconnectOnDisconnect$(): Observable<void> {
-		const onServerErrorDisconnect$ = this._connectionState$.pipe(
-			filter(x => x.status === ConnectionStatus.disconnected && x.reason === errorReasonName),
+		const onServerDisconnect$ = this._connectionState$.pipe(
+			pairwise(),
+			// Start retries own failures while connecting; do not replace an in-flight start.
+			filter(([previous]) => previous.status !== ConnectionStatus.connecting),
+			filter(([, state]) => this.shouldReconnect(state)),
+			map(() => "retry" as const),
 		);
-
-		// this is a fallback for when max attempts are reached and will emit to reset the max attempt after a duration
-		const maxAttemptReset$ = onServerErrorDisconnect$.pipe(
-			switchMap(() => this._connectionState$.pipe(
-				switchMap(() => timer(this.retry.autoReconnectRecoverInterval || 900000)), // 15 minutes default
-				take(1),
-				takeUntil(
-					this.connectionState$.pipe(
-						filter(x => x.status === ConnectionStatus.connected)
-					)
-				),
-			)),
-			// tap(() => console.error(`${this.source} [reconnectOnDisconnect$] :: resetting max attempts`)),
+		const onConnected$ = this.connectionState$.pipe(
+			filter(state => state.status === ConnectionStatus.connected),
 		);
-
-		const onDisconnect$ = this.desiredState$.pipe(
+		const onDisconnect$ = this._desiredStatus$.pipe(
 			filter(state => state === DesiredConnectionStatus.disconnected),
 		);
-
-		return merge(
-			onDisconnect$,
-			maxAttemptReset$,
-		).pipe(
-			switchMap(() => onServerErrorDisconnect$.pipe(
-				scan(attempts => attempts += 1, 0),
-				map(retryCount => ({
-					retryCount,
-					nextRetryMs: retryCount ? getReconnectionDelay(this.retry, retryCount) : 0
-				})),
-				switchMap(({ retryCount, nextRetryMs }) => {
-					if (this.retry.maximumAttempts && retryCount > this.retry.maximumAttempts) {
-						return throwError(() => new Error(errorCodes.retryLimitsReached));
-					}
-
-					const delay$ = !nextRetryMs
-						? emptyNext()
-						: timer(nextRetryMs).pipe(
-							map(() => undefined)
-						);
-					return delay$.pipe(
-						// tap(() => console.error(`${this.source} [reconnectOnDisconnect$] :: retrying`, {
-						// 	retryCount,
-						// 	nextRetryMs,
-						// 	maximumAttempts: this.retry.maximumAttempts,
-						// })),
-						switchMap(() => this.connect()),
-						// tap(() => console.error(">>>> [reconnectOnDisconnect$] connected")),
-						takeUntil(this.untilDesiredDisconnects$()),
-					);
-				}),
-				catchError(() => EMPTY),
-				takeUntil(this.desiredState$.pipe(
-					skip(1),
-					filter(state => state === DesiredConnectionStatus.disconnected),
-				)),
+		const resetAttempts$ = merge(onConnected$, onDisconnect$).pipe(
+			map(() => "reset" as const),
+		);
+		const maxAttemptReset$ = this.connectionState$.pipe(
+			filter(state => state.reason === errorCodes.retryLimitsReached),
+			switchMap(() => timer(this.retry.autoReconnectRecoverInterval || 900000).pipe( // 15 minutes default
+				takeUntil(merge(onConnected$, onDisconnect$)),
 			)),
+			map(() => "recover" as const),
+		);
+
+		return merge(onServerDisconnect$, resetAttempts$, maxAttemptReset$).pipe(
+			scan((attempts, event) => event === "reset" ? 0 : event === "recover" ? 1 : attempts + 1, 0),
+			// Reset the budget without cancelling the connect() that just emitted connected.
+			filter(retryCount => retryCount > 0),
+			switchMap(retryCount => {
+				if (this.retry.maximumAttempts && retryCount > this.retry.maximumAttempts) {
+					this.markRetryExhausted();
+					return EMPTY;
+				}
+				const nextRetryMs = getReconnectionDelay(this.retry, retryCount);
+				const delay$ = nextRetryMs ? timer(nextRetryMs).pipe(map(() => undefined)) : emptyNext();
+				return delay$.pipe(
+					switchMap(() => this.connect()),
+					// Keep listening for recovery after a failed batch of start retries.
+					catchError(() => EMPTY),
+					takeUntil(this.untilDesiredDisconnects$()),
+				);
+			}),
 		);
 	}
 

@@ -1,11 +1,11 @@
 import { HubConnection } from "./hub-connection";
 import {
-	Subscription, lastValueFrom, merge, first, switchMap, tap, skip, delay, withLatestFrom, takeWhile, filter, finalize, Observable
+	Subscription, lastValueFrom, merge, first, switchMap, tap, skip, delay, withLatestFrom
 } from "rxjs";
 import type { Mock, MockInstance } from "vitest";
 
-import { AUTO_RECONNECT_RECOVER_INTERVAL, HeroHub, RETRY_MAXIMUM_ATTEMPTS, createSUT } from "./testing/hub-connection.util";
-import { ConnectionState, ConnectionStatus } from "./hub-connection.model";
+import { AUTO_RECONNECT_RECOVER_INTERVAL, HeroHub, createSUT } from "./testing/hub-connection.util";
+import { ConnectionStatus, DesiredConnectionStatus, errorCodes } from "./hub-connection.model";
 import { MockSignalRHubConnectionBuilder, MockSignalRHubBackend } from "./testing";
 
 import * as signalr from "@microsoft/signalr";
@@ -16,16 +16,6 @@ function promiseDelayResolve(ms: number) {
 function promiseDelayReject(ms: number, reason?: unknown) {
 	return new Promise((_, reject) => setTimeout(() => reject(reason), ms));
 }
-function exhaustHubRetryAttempts$(sut: HubConnection<HeroHub>, hubBackend: MockSignalRHubBackend): Observable<ConnectionState> {
-	let retryCount = 0;
-	return sut.connectionState$.pipe(
-		filter(state => state.status === ConnectionStatus.connected),
-		takeWhile(() => retryCount < RETRY_MAXIMUM_ATTEMPTS),
-		tap(() => retryCount++),
-		tap(() => hubBackend.disconnect(new Error("Disconnected by the server to exhaust max attempts"))),
-	);
-}
-
 describe("HubConnection Specs", () => {
 
 	let SUT: HubConnection<HeroHub>;
@@ -54,7 +44,7 @@ describe("HubConnection Specs", () => {
 			});
 
 			afterEach(() => {
-				// SUT.dispose(); // todo: find why this is failing tests
+				SUT.dispose();
 				conn$$.unsubscribe();
 			});
 
@@ -73,6 +63,16 @@ describe("HubConnection Specs", () => {
 						expect(state.status).toBe(ConnectionStatus.connected);
 					});
 
+				});
+
+				it("should follow the desired status from connect to disconnect", async () => {
+					expect(SUT.desiredStatus).toBe(DesiredConnectionStatus.disconnected);
+
+					await lastValueFrom(SUT.connect());
+					expect(SUT.desiredStatus).toBe(DesiredConnectionStatus.connected);
+
+					await lastValueFrom(SUT.disconnect());
+					expect(SUT.desiredStatus).toBe(DesiredConnectionStatus.disconnected);
 				});
 
 				describe("and invoked again concurrently", () => {
@@ -291,49 +291,54 @@ describe("HubConnection Specs", () => {
 
 				describe("and server is encountering issues", () => {
 
-					it("should stop reconnecting after maximum attempts", () => {
-						const reconnect$ = exhaustHubRetryAttempts$(SUT, hubBackend).pipe(
-							finalize(() => {
-								expect(SUT.connectionState.status).toBe(ConnectionStatus.disconnected);
-								expect(hubStartSpy).toBeCalledTimes(3);
-								expect(hubStopSpy).not.toBeCalled();
-							})
-						);
-
-						return lastValueFrom(reconnect$);
+					beforeEach(() => {
+						vi.useFakeTimers();
+						hubStartSpy.mockRejectedValue(new Error("Server unavailable"));
 					});
 
-					it("should reset maximum attempts after trigger disconnect + connect", () => {
-						const resetMaxAttempts$ = exhaustHubRetryAttempts$(SUT, hubBackend).pipe(
-							tap(() => SUT.disconnect()),
-							switchMap(() => SUT.connect()),
-							switchMap(() => SUT.connectionState$.pipe(
-								first(state => state.status === ConnectionStatus.connected),
-								tap(() => hubBackend.disconnect(new Error("Disconnected by the server to re-trigger auto reconnect"))),
-								switchMap(() => SUT.connectionState$.pipe(first(x => x.status === ConnectionStatus.connected))),
-							)),
-							tap(state => {
-								expect(hubStartSpy).toBeCalledTimes(4);
-								expect(state.status).toBe(ConnectionStatus.connected);
-							}),
-						);
-
-						return lastValueFrom(resetMaxAttempts$);
+					afterEach(() => {
+						SUT.dispose();
+						vi.useRealTimers();
 					});
 
-					it("should reset maximum attempts after exceeding the recover duration", () => {
-						const resetMaxAttempts$ = exhaustHubRetryAttempts$(SUT, hubBackend).pipe(
-							delay(AUTO_RECONNECT_RECOVER_INTERVAL),
-							switchMap(() => SUT.connectionState$.pipe(
-								first(state => state.status === ConnectionStatus.connected),
-							)),
-							tap(state => {
-								expect(hubStartSpy).toBeCalledTimes(3);
-								expect(state.status).toBe(ConnectionStatus.connected);
-							}),
-						);
+					async function exhaustStartRetries() {
+						hubBackend.disconnect(new Error("Transport failed"));
+						await vi.advanceTimersByTimeAsync(40);
+						expect(hubStartSpy).toHaveBeenCalledTimes(4);
+						expect(SUT.connectionState).toEqual({
+							status: ConnectionStatus.disconnected,
+							reason: errorCodes.retryLimitsReached,
+						});
+					}
 
-						return lastValueFrom(resetMaxAttempts$);
+					it("should stop reconnecting after maximum attempts", async () => {
+						await exhaustStartRetries();
+						await vi.advanceTimersByTimeAsync(AUTO_RECONNECT_RECOVER_INTERVAL - 1);
+
+						expect(hubStartSpy).toHaveBeenCalledTimes(4);
+					});
+
+					it("should reset maximum attempts after trigger disconnect + connect", async () => {
+						await exhaustStartRetries();
+						await lastValueFrom(SUT.disconnect());
+						hubStartSpy.mockResolvedValue(undefined);
+
+						await lastValueFrom(SUT.connect());
+						hubBackend.disconnect(new Error("Transport failed again"));
+						await vi.advanceTimersByTimeAsync(10);
+
+						expect(hubStartSpy).toHaveBeenCalledTimes(6);
+						expect(SUT.connectionState.status).toBe(ConnectionStatus.connected);
+					});
+
+					it("should reset maximum attempts after exceeding the recover duration", async () => {
+						await exhaustStartRetries();
+						hubStartSpy.mockResolvedValue(undefined);
+
+						await vi.advanceTimersByTimeAsync(AUTO_RECONNECT_RECOVER_INTERVAL + 10);
+
+						expect(hubStartSpy).toHaveBeenCalledTimes(5);
+						expect(SUT.connectionState.status).toBe(ConnectionStatus.connected);
 					});
 				});
 

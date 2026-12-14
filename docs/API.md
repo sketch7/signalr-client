@@ -14,6 +14,7 @@
 
 * Properties
     * [`connectionState$`](#connectionstate)
+    * [`desiredStatus$`](#desiredstatus)
 * Methods
     * [`connect`](#connect)
     * [`setData`](#setdata)
@@ -48,6 +49,32 @@ Allow you register one or more hub connections.
 | defaultData | `() => Dictionary<string>` | -       | no       | key value pair to be sent as query string to the server. This can be extended or overridden from `connect` or `setData` |
 | protocol    | `IHubProtocol`             | -       | no       | Signalr connection protocol.                                                                                            |
 
+#### ConnectionOptions
+
+Extends `@microsoft/signalr`'s `IHttpConnectionOptions`, including `accessTokenFactory`.
+
+| Name | Type | Default | Required | Description |
+|------|------|---------|----------|-------------|
+| reconnectOnCleanClose | `boolean` | `false` | no | Reconnect clean closes. |
+| retry | `ReconnectionStrategyOptions` | - | no | Reconnection strategy. |
+
+- Enable `reconnectOnCleanClose` for servers using
+  `CloseOnAuthenticationExpiration = true`. SignalR exposes no authentication
+  expiry close reason, so all clean server closes are eligible while connected
+  is the desired state. Error closes always remain eligible for reconnection.
+- Reconnects evaluate query-data factories and SignalR's `accessTokenFactory`
+  again. Factories should read or refresh the current token.
+- `retry.maximumAttempts` bounds both retries of a failed `start()` (in addition
+  to its initial call) and retries after clean or error closes. A successful
+  connection resets the close retry count and backoff.
+- When either budget is exhausted, the state becomes `disconnected` with
+  `reason: "error.retry-limits-reached"`. Automatic retries resume after
+  `retry.autoReconnectRecoverInterval` (milliseconds or a `Date`; default
+  15 minutes). A duration starts when retries are exhausted.
+- `disconnect()` cancels pending retries and recovery. `dispose()` also stops
+  automatic reconnects. Local rebuilds caused by `setData()` retain their
+  reconnect behavior without scheduling an extra clean-close retry.
+- See the [README example](../README.md#reconnect-after-a-clean-server-close).
 
 
 ### `get`
@@ -105,6 +132,16 @@ Subscribes for connection state updates.
 
 *Return* `Observable<ConnectionState>`
 
+- A close with an error emits `{ status: "disconnected", reason: "error", data: { name, message } }`.
+- A clean close emits `{ status: "disconnected" }`. This does not distinguish an expired token from another clean server close or a user-requested disconnect. Automatic reconnection also checks the desired connection state.
+
+
+### `desiredStatus$`
+Subscribes for the desired connection status: `connected` after `connect`, `disconnected` after `disconnect`. `desiredStatus` reads the current value.
+
+*Return* `Observable<DesiredConnectionStatus>`
+
+- Tells a close the app asked for from one it did not: a `disconnected` connection state while `desiredStatus` is `connected` was not requested.
 
 
 ### Methods
