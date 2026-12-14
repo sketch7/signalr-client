@@ -47,7 +47,7 @@ Get library via [npm]
 npm install @ssv/signalr-client @microsoft/signalr rxjs
 ```
 
-Version 6 is **ESM-only** and requires **Node.js >=24.15.0**, **@microsoft/signalr >=8.0.0** and **RxJS >=7.8.0**. Use ES module imports; CommonJS bundles and legacy deep imports are no longer provided.
+Version 6 is **ESM-only** and requires **@microsoft/signalr >=8.0.0** and **RxJS >=7.8.0**. Use ES module imports; CommonJS bundles and legacy deep imports are no longer provided.
 
 ```ts
 import { HubConnectionFactory } from "@ssv/signalr-client";
@@ -58,7 +58,7 @@ The published package contains built JavaScript and declarations. A sibling work
 
 ### Development
 
-Use the pinned Node version and pnpm 12.29.0. Run `pnpm install --frozen-lockfile`, then `pnpm fmt:check`, `pnpm lint`, `pnpm test` and `pnpm build`. The build type-checks with TypeScript 6 before tsdown emits the ESM package in `dist`. `pnpm start` rebuilds on changes; `pnpm tdd` runs the Vitest UI. Preview publication with `pnpm release --dry-run --tag rc`.
+Repository development requires Node.js >=24.15.0 (use the pinned version) and pnpm 12.29.0. This is a tooling requirement; the published browser library declares no Node engine floor. Run `pnpm install --frozen-lockfile`, then `pnpm fmt:check`, `pnpm lint`, `pnpm test` and `pnpm build`. The build type-checks with TypeScript 6 before tsdown emits the ESM package in `dist`. `pnpm start` rebuilds on changes; `pnpm tdd` runs the Vitest UI. Preview publication with `pnpm release --dry-run --tag rc`.
 
 ## API Documentation
 

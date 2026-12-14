@@ -5,7 +5,7 @@
 ### Breaking changes
 
 - Publish ESM only; use the main package or `@ssv/signalr-client/testing` exports instead of CommonJS files or legacy deep imports.
-- Require Node.js >=24.15.0, RxJS >=7.8.0 and @microsoft/signalr >=8.0.0.
+- Require RxJS >=7.8.0 and @microsoft/signalr >=8.0.0.
 
 ### Fixes
 

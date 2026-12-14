@@ -4,11 +4,9 @@ import { fileURLToPath } from "node:url";
 import { checkDistPackage } from "./check-dist-package.mjs";
 
 const manifest = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
-for (const field of ["scripts", "devDependencies", "packageManager", "volta", "versionSuffix", "private", "nx"]) {
+for (const field of ["scripts", "devDependencies", "packageManager", "volta", "versionSuffix", "private", "nx", "engines"]) {
 	delete manifest[field];
 }
-delete manifest.engines.pnpm;
-delete manifest.engines.npm;
 for (const conditions of Object.values(manifest.exports)) {
 	delete conditions["@ssv/source"];
 	for (const condition of Object.keys(conditions)) {
