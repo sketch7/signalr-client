@@ -2,7 +2,7 @@ name: CD
 
 on:
   push:
-    branches: [master, "v*", "*.x"]
+    branches: [main, "v*", "*.x"]
     paths-ignore: ["**.md"]
   workflow_dispatch:
     inputs:
@@ -31,6 +31,8 @@ jobs:
     name: Validate manual publication
     if: github.event_name == 'workflow_dispatch' && inputs.publish
     uses: sketch7/.github/.github/workflows/node-ci.yml@node-libs-v3
+    with:
+      package-manager: "pnpm"
 
   publish:
     needs: validate
@@ -41,6 +43,7 @@ jobs:
        (github.event_name == 'workflow_dispatch' && inputs.publish && needs.validate.result == 'success'))
     uses: sketch7/.github/.github/workflows/node-publish.yml@node-libs-v3
     with:
+      package-manager: "pnpm"
       force-preid: ${{ github.event_name == 'workflow_dispatch' && inputs.force-prerelease }}
       version-replace-glob: "src/lib/version.ts"
 
@@ -48,7 +51,7 @@ jobs:
     needs: publish
     if: >-
       !cancelled() && needs.publish.result == 'success' &&
-      github.event_name == 'push' && github.ref_name == 'master'
+      github.event_name == 'push' && github.ref_name == 'main'
     uses: sketch7/.github/.github/workflows/prepare-release.yml@release-v2
     with:
       base-version: ${{ needs.publish.outputs.baseVersion }}
@@ -68,6 +71,6 @@ jobs:
     uses: sketch7/.github/.github/workflows/node-bump-main.yml@release-v2
     with:
       released-version: ${{ needs.publish.outputs.version }}
-      default-branch: master
+      default-branch: main
     secrets:
       token: ${{ secrets.GH_PAT }}
