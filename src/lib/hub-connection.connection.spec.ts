@@ -23,13 +23,13 @@ describe("HubConnection Specs", () => {
 	let hubBackend: MockSignalRHubBackend;
 	let conn$$ = Subscription.EMPTY;
 	// let hubStartSpy: jest.SpyInstance<Promise<void>>;
-	let hubStartSpy: MockInstance<[], Promise<void>>;
+	let hubStartSpy: MockInstance<() => Promise<void>>;
 	// let hubStopSpy: jest.SpyInstance<Promise<void>>;
-	let hubStopSpy: MockInstance<[], Promise<void>>;
+	let hubStopSpy: MockInstance<() => Promise<void>>;
 
 	beforeEach(() => {
 		mockConnBuilder = new MockSignalRHubConnectionBuilder();
-		(signalr.HubConnectionBuilder as unknown as Mock).mockImplementation(() => mockConnBuilder);
+		(signalr.HubConnectionBuilder as unknown as Mock).mockImplementation(function () { return mockConnBuilder; });
 	});
 
 	describe("Connection Specs", () => {

@@ -13,11 +13,11 @@ describe("HubConnection - dispose Specs", () => {
 	let SUT: HubConnection<HeroHub>;
 	let mockConnBuilder: MockSignalRHubConnectionBuilder;
 	let hubBackend: MockSignalRHubBackend;
-	let hubStopSpy: MockInstance<[], Promise<void>>;
+	let hubStopSpy: MockInstance<() => Promise<void>>;
 
 	beforeEach(() => {
 		mockConnBuilder = new MockSignalRHubConnectionBuilder();
-		(signalr.HubConnectionBuilder as unknown as Mock).mockImplementation(() => mockConnBuilder);
+		(signalr.HubConnectionBuilder as unknown as Mock).mockImplementation(function () { return mockConnBuilder; });
 	});
 
 	describe("given a connected connection", () => {

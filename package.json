@@ -31,12 +31,12 @@
   "scripts": {
     "start": "tsdown --watch",
     "build": "nx build",
-    "lint": "nx lint",
+    "lint": "oxlint",
     "test": "nx test",
     "tdd": "vitest --ui",
-    "__CI__": "",
-    "_pre-release-build": "echo hook for pre-release-build",
-    "release": "nx release publish"
+    "release": "nx release publish",
+    "fmt": "oxfmt --write .",
+    "fmt:check": "oxfmt --check ."
   },
   "author": "Stephen Lautier <stephen.lautier@outlook.com>, Clayton Lautier <clayton.lautier@outlook.com>",
   "license": "MIT",

@@ -13,13 +13,13 @@ describe("HubConnection - setData Specs", () => {
 	let SUT: HubConnection<HeroHub>;
 	let mockConnBuilder: MockSignalRHubConnectionBuilder;
 	let hubBackend: MockSignalRHubBackend;
-	let hubStartSpy: MockInstance<[], Promise<void>>;
-	let hubStopSpy: MockInstance<[], Promise<void>>;
-	let hubBuilderWithUrlSpy: MockInstance<[], MockSignalRHubConnectionBuilder>;
+	let hubStartSpy: MockInstance<() => Promise<void>>;
+	let hubStopSpy: MockInstance<() => Promise<void>>;
+	let hubBuilderWithUrlSpy: MockInstance<() => MockSignalRHubConnectionBuilder>;
 
 	beforeEach(() => {
 		mockConnBuilder = new MockSignalRHubConnectionBuilder();
-		(signalr.HubConnectionBuilder as unknown as Mock).mockImplementation(() => mockConnBuilder);
+		(signalr.HubConnectionBuilder as unknown as Mock).mockImplementation(function () { return mockConnBuilder; });
 	});
 
 	afterEach(() => {

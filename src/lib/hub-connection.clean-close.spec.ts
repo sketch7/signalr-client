@@ -36,7 +36,7 @@ describe("HubConnection - clean close", () => {
 	beforeEach(() => {
 		vi.useFakeTimers();
 		builder = new MockSignalRHubConnectionBuilder();
-		(signalr.HubConnectionBuilder as unknown as Mock).mockImplementation(() => builder);
+		(signalr.HubConnectionBuilder as unknown as Mock).mockImplementation(function () { return builder; });
 	});
 
 	afterEach(() => {
@@ -67,10 +67,10 @@ describe("HubConnection - clean close", () => {
 
 	it("should invoke SignalR's accessTokenFactory again on reconnect", async () => {
 		const actual = await vi.importActual<typeof signalr>("@microsoft/signalr");
-		(signalr.HubConnectionBuilder as unknown as Mock).mockImplementation(() => new actual.HubConnectionBuilder());
+		(signalr.HubConnectionBuilder as unknown as Mock).mockImplementation(function () { return new actual.HubConnectionBuilder(); });
 		let token = "token-1";
 		const accessTokenFactory = vi.fn(() => token);
-		const negotiate = vi.fn<[signalr.HttpRequest], Promise<signalr.HttpResponse>>().mockResolvedValue(
+		const negotiate = vi.fn<(request: signalr.HttpRequest) => Promise<signalr.HttpResponse>>().mockResolvedValue(
 			new actual.HttpResponse(200, "OK", JSON.stringify({
 				connectionId: "auth",
 				connectionToken: "auth",

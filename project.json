@@ -17,16 +17,16 @@
     "lint": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "eslint src \"**/*.ts\" package.json"
+        "command": "oxlint"
       }
     },
     "test": {
       "executor": "nx:run-commands",
       "outputs": [
-        "{workspaceRoot}/coverage/signalr-client"
+        "{workspaceRoot}/coverage"
       ],
       "options": {
-        "command": "vitest run --passWithNoTests --coverage.reportsDirectory=coverage/signalr-client"
+        "command": "vitest run"
       }
     }
   }
