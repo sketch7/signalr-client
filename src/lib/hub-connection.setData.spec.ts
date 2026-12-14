@@ -13,7 +13,7 @@ describe("HubConnection - setData Specs", () => {
 	let hubBackend: MockSignalRHubBackend;
 	let hubStartSpy: MockInstance<() => Promise<void>>;
 	let hubStopSpy: MockInstance<() => Promise<void>>;
-	let hubBuilderWithUrlSpy: MockInstance<() => MockSignalRHubConnectionBuilder>;
+	let hubBuilderWithUrlSpy: MockInstance<MockSignalRHubConnectionBuilder["withUrl"]>;
 
 	beforeEach(() => {
 		mockConnBuilder = new MockSignalRHubConnectionBuilder();
