@@ -211,7 +211,8 @@ export class HubConnection<THub> {
 
 	stream<TResult>(methodName: keyof THub, ...args: unknown[]): Observable<TResult> {
 		const stream$: Observable<TResult> = new Observable((observer: Observer<TResult>): (() => void) | void => {
-			this.hubConnection.stream<TResult>(methodName.toString(), ...args).subscribe({
+			const hubConnection = this.hubConnection;
+			const subscription = hubConnection.stream<TResult>(methodName.toString(), ...args).subscribe({
 				closed: false,
 				next: item => observer.next(item),
 				error: err => {
@@ -222,6 +223,7 @@ export class HubConnection<THub> {
 				complete: () => observer.complete(),
 			});
 			return () => {
+				subscription.dispose();
 				emptyNext()
 					.pipe(
 						delay(1), // workaround - when connection disconnects, stream errors fires before `signalr.onClose`
