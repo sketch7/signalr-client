@@ -1,9 +1,7 @@
 import * as SUT from "./query-string";
 
 describe("QueryString Utils", () => {
-
 	describe("buildQueryStringSpecs", () => {
-
 		describe("given an undefined dictionary", () => {
 			it("should replace return an empty string", () => {
 				const result = SUT.buildQueryString(undefined);
@@ -32,5 +30,4 @@ describe("QueryString Utils", () => {
 			});
 		});
 	});
-
 });

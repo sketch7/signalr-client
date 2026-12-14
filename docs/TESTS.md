@@ -25,7 +25,6 @@
   - when disconnects
     x - should reconnect
 
-
 ## `setData` specs
 
 - given a connected connection
@@ -37,17 +36,15 @@
   - when data changes
     x - should not connect
 
-
 ## `on` specs
 
 - given a disconnected connection
   - when connects
-      - and data is sent from server
-        - should receive data
+    - and data is sent from server
+      - should receive data
 
 - given a connected connection
   - and data is sent from server
     - should receive data
   - and disconnects
     - should continue after reconnect
-

@@ -1,10 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": [
-    "typescript",
-    "import",
-    "oxc"
-  ],
+  "plugins": ["typescript", "import", "oxc"],
   "categories": {
     "correctness": "error"
   },
@@ -28,10 +24,7 @@
     ],
     "typescript/no-wrapper-object-types": "error",
     "typescript/prefer-for-of": "error",
-    "eqeqeq": [
-      "error",
-      "smart"
-    ],
+    "eqeqeq": ["error", "smart"],
     "curly": "error",
     "guard-for-in": "error",
     "no-bitwise": "error",
@@ -58,20 +51,11 @@
     "no-empty-function": [
       "error",
       {
-        "allow": [
-          "constructors"
-        ]
+        "allow": ["constructors"]
       }
     ],
     "no-redeclare": "error",
-    "grouped-accessor-pairs": [
-      "error",
-      "getBeforeSet"
-    ]
+    "grouped-accessor-pairs": ["error", "getBeforeSet"]
   },
-  "ignorePatterns": [
-    "dist/**",
-    "coverage/**",
-    "tools/ai-migrations/**"
-  ]
+  "ignorePatterns": ["dist/**", "coverage/**", "tools/ai-migrations/**"]
 }

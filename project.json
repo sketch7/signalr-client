@@ -7,9 +7,7 @@
   "targets": {
     "build": {
       "executor": "nx:run-commands",
-      "outputs": [
-        "{workspaceRoot}/dist"
-      ],
+      "outputs": ["{workspaceRoot}/dist"],
       "options": {
         "command": "tsc -p tsconfig.lib.json --noEmit && tsdown"
       }
@@ -22,9 +20,7 @@
     },
     "test": {
       "executor": "nx:run-commands",
-      "outputs": [
-        "{workspaceRoot}/coverage"
-      ],
+      "outputs": ["{workspaceRoot}/coverage"],
       "options": {
         "command": "vitest run"
       }

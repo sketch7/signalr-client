@@ -1,5 +1,5 @@
-import { lastValueFrom, tap } from "rxjs";
 import * as signalr from "@microsoft/signalr";
+import { lastValueFrom, tap } from "rxjs";
 import type { Mock } from "vitest";
 
 import { ConnectionOptions, ConnectionStatus, HubConnection } from "../index";
@@ -8,7 +8,6 @@ import { MockSignalRHubConnectionBuilder } from "./testing";
 vi.mock("@microsoft/signalr");
 
 describe("HubConnection - clean close", () => {
-
 	let connection: HubConnection<unknown>;
 	let builder: MockSignalRHubConnectionBuilder;
 
@@ -36,7 +35,9 @@ describe("HubConnection - clean close", () => {
 	beforeEach(() => {
 		vi.useFakeTimers();
 		builder = new MockSignalRHubConnectionBuilder();
-		(signalr.HubConnectionBuilder as unknown as Mock).mockImplementation(function () { return builder; });
+		(signalr.HubConnectionBuilder as unknown as Mock).mockImplementation(function () {
+			return builder;
+		});
 	});
 
 	afterEach(() => {
@@ -67,30 +68,34 @@ describe("HubConnection - clean close", () => {
 
 	it("should invoke SignalR's accessTokenFactory again on reconnect", async () => {
 		const actual = await vi.importActual<typeof signalr>("@microsoft/signalr");
-		(signalr.HubConnectionBuilder as unknown as Mock).mockImplementation(function () { return new actual.HubConnectionBuilder(); });
+		(signalr.HubConnectionBuilder as unknown as Mock).mockImplementation(function () {
+			return new actual.HubConnectionBuilder();
+		});
 		let token = "token-1";
 		const accessTokenFactory = vi.fn(() => token);
 		const negotiate = vi.fn<(request: signalr.HttpRequest) => Promise<signalr.HttpResponse>>().mockResolvedValue(
-			new actual.HttpResponse(200, "OK", JSON.stringify({
-				connectionId: "auth",
-				connectionToken: "auth",
-				negotiateVersion: 1,
-				availableTransports: [],
-			})),
+			new actual.HttpResponse(
+				200,
+				"OK",
+				JSON.stringify({
+					connectionId: "auth",
+					connectionToken: "auth",
+					negotiateVersion: 1,
+					availableTransports: [],
+				}),
+			),
 		);
-		const httpClient = new class extends actual.HttpClient {
-
+		const httpClient = new (class extends actual.HttpClient {
 			send(request: signalr.HttpRequest): Promise<signalr.HttpResponse> {
 				return negotiate(request);
 			}
-
-		}();
+		})();
 		const transport: signalr.ITransport = {
 			onreceive: null,
 			onclose: null,
 			connect: vi.fn().mockResolvedValue(undefined),
 			send: async data => {
-				if (typeof data === "string" && data.includes("\"protocol\"")) {
+				if (typeof data === "string" && data.includes('"protocol"')) {
 					transport.onreceive?.("{}\u001e"); // Complete the real SignalR handshake.
 				}
 			},
@@ -177,7 +182,8 @@ describe("HubConnection - clean close", () => {
 	});
 
 	it.each([undefined, new Error("Transport failed")])(
-		"should reset backoff and attempts after each successful reconnect with close error %s", async error => {
+		"should reset backoff and attempts after each successful reconnect with close error %s",
+		async error => {
 			const { backend, start } = setup();
 			await lastValueFrom(connection.connect());
 			const connect = connection.connect.bind(connection);
@@ -196,27 +202,25 @@ describe("HubConnection - clean close", () => {
 		},
 	);
 
-	it.each([undefined, new Error("Transport failed")])(
-		"should recover exhausted start retries after a server close with error %s", async error => {
-			const { backend, start } = setup();
-			await lastValueFrom(connection.connect());
-			start.mockRejectedValue(new Error("Server unavailable"));
+	it.each([undefined, new Error("Transport failed")])("should recover exhausted start retries after a server close with error %s", async error => {
+		const { backend, start } = setup();
+		await lastValueFrom(connection.connect());
+		start.mockRejectedValue(new Error("Server unavailable"));
 
-			backend.disconnect(error);
-			// Close backoff (100 ms), then three start retries (100 + 200 + 300 ms).
-			await vi.advanceTimersByTimeAsync(700);
-			expect(start).toHaveBeenCalledTimes(5);
-			expect(connection.connectionState.status).toBe(ConnectionStatus.disconnected);
+		backend.disconnect(error);
+		// Close backoff (100 ms), then three start retries (100 + 200 + 300 ms).
+		await vi.advanceTimersByTimeAsync(700);
+		expect(start).toHaveBeenCalledTimes(5);
+		expect(connection.connectionState.status).toBe(ConnectionStatus.disconnected);
 
-			await vi.advanceTimersByTimeAsync(9999);
-			expect(start).toHaveBeenCalledTimes(5);
-			start.mockResolvedValue(undefined);
-			await vi.advanceTimersByTimeAsync(101);
+		await vi.advanceTimersByTimeAsync(9999);
+		expect(start).toHaveBeenCalledTimes(5);
+		start.mockResolvedValue(undefined);
+		await vi.advanceTimersByTimeAsync(101);
 
-			expect(start).toHaveBeenCalledTimes(6);
-			expect(connection.connectionState.status).toBe(ConnectionStatus.connected);
-		},
-	);
+		expect(start).toHaveBeenCalledTimes(6);
+		expect(connection.connectionState.status).toBe(ConnectionStatus.connected);
+	});
 
 	it("should recover after close callbacks exhaust the close retry budget", async () => {
 		const { backend, start } = setup();
@@ -270,9 +274,12 @@ describe("HubConnection - clean close", () => {
 		const { backend, start } = setup();
 		await lastValueFrom(connection.connect());
 		let finishStart!: () => void;
-		start.mockImplementationOnce(() => new Promise<void>(resolve => {
-			finishStart = resolve;
-		}));
+		start.mockImplementationOnce(
+			() =>
+				new Promise<void>(resolve => {
+					finishStart = resolve;
+				}),
+		);
 		backend.disconnect();
 		await vi.advanceTimersByTimeAsync(100);
 		expect(start).toHaveBeenCalledTimes(2);
@@ -299,5 +306,4 @@ describe("HubConnection - clean close", () => {
 		expect(withUrl).toHaveBeenLastCalledWith("/auth?token=token-2", expect.any(Object));
 		expect(connection.connectionState.status).toBe(ConnectionStatus.connected);
 	});
-
 });
