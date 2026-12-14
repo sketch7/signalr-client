@@ -4,6 +4,7 @@ Pending changes; versioned notes are generated in
 [GitHub Releases](https://github.com/sketch7/signalr-client/releases).
 
 - **hub connection:** add opt-in reconnection after clean server closes.
+- **hub connection:** expose the desired status read-only (`desiredStatus`, `desiredStatus$`).
 - **hub connection:** fix retry-budget resets and recovery after failed starts
   following clean or error closes.
 

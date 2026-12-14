@@ -14,6 +14,7 @@
 
 * Properties
     * [`connectionState$`](#connectionstate)
+    * [`desiredStatus$`](#desiredstatus)
 * Methods
     * [`connect`](#connect)
     * [`setData`](#setdata)
@@ -133,6 +134,14 @@ Subscribes for connection state updates.
 
 - A close with an error emits `{ status: "disconnected", reason: "error", data: { name, message } }`.
 - A clean close emits `{ status: "disconnected" }`. This does not distinguish an expired token from another clean server close or a user-requested disconnect. Automatic reconnection also checks the desired connection state.
+
+
+### `desiredStatus$`
+Subscribes for the desired connection status: `connected` after `connect`, `disconnected` after `disconnect`. `desiredStatus` reads the current value.
+
+*Return* `Observable<DesiredConnectionStatus>`
+
+- Tells a close the app asked for from one it did not: a `disconnected` connection state while `desiredStatus` is `connected` was not requested.
 
 
 ### Methods

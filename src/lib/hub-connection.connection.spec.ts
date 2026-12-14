@@ -5,7 +5,7 @@ import {
 import type { Mock, MockInstance } from "vitest";
 
 import { AUTO_RECONNECT_RECOVER_INTERVAL, HeroHub, createSUT } from "./testing/hub-connection.util";
-import { ConnectionStatus, errorCodes } from "./hub-connection.model";
+import { ConnectionStatus, DesiredConnectionStatus, errorCodes } from "./hub-connection.model";
 import { MockSignalRHubConnectionBuilder, MockSignalRHubBackend } from "./testing";
 
 import * as signalr from "@microsoft/signalr";
@@ -63,6 +63,16 @@ describe("HubConnection Specs", () => {
 						expect(state.status).toBe(ConnectionStatus.connected);
 					});
 
+				});
+
+				it("should follow the desired status from connect to disconnect", async () => {
+					expect(SUT.desiredStatus).toBe(DesiredConnectionStatus.disconnected);
+
+					await lastValueFrom(SUT.connect());
+					expect(SUT.desiredStatus).toBe(DesiredConnectionStatus.connected);
+
+					await lastValueFrom(SUT.disconnect());
+					expect(SUT.desiredStatus).toBe(DesiredConnectionStatus.disconnected);
 				});
 
 				describe("and invoked again concurrently", () => {

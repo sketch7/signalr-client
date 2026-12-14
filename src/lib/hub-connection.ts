@@ -33,6 +33,12 @@ export class HubConnection<THub> {
 	/** Gets the connection state. */
 	get connectionState$(): Observable<ConnectionState> { return this._connectionState$.asObservable(); }
 
+	/** Gets whether the app wants the hub connected (`connect`) or disconnected (`disconnect`), whatever the connection state. */
+	get desiredStatus(): DesiredConnectionStatus { return this._desiredStatus$.value; }
+
+	/** Gets the desired status updates; tells a close the app asked for from one it did not. */
+	get desiredStatus$(): Observable<DesiredConnectionStatus> { return this._desiredStatus$.asObservable(); }
+
 	/** Gets the key for the hub client. */
 	get key(): string { return this._key; }
 
@@ -47,7 +53,7 @@ export class HubConnection<THub> {
 	private reconnectOnCleanClose: boolean;
 	private hubConnectionOptions$: BehaviorSubject<HubConnectionOptions>;
 	private _connectionState$ = new BehaviorSubject<ConnectionState>(disconnectedState);
-	private desiredState$ = new BehaviorSubject<DesiredConnectionStatus>(DesiredConnectionStatus.disconnected);
+	private _desiredStatus$ = new BehaviorSubject<DesiredConnectionStatus>(DesiredConnectionStatus.disconnected);
 	private internalConnStatus$ = new BehaviorSubject<InternalConnectionStatus>(InternalConnectionStatus.disconnected);
 	private connectionBuilder = new SignalRHubConnectionBuilder();
 	private readonly _destroy$ = new Subject<void>();
@@ -101,7 +107,7 @@ export class HubConnection<THub> {
 			)),
 			takeUntil(this._destroy$),
 		);
-		const desiredDisconnected$ = this.desiredState$.pipe(
+		const desiredDisconnected$ = this._desiredStatus$.pipe(
 			filter(status => status === DesiredConnectionStatus.disconnected),
 			// eslint-disable-next-line max-len
 			// tap(status => console.warn(">>>> [desiredDisconnected$] desired disconnected", { internalConnStatus$: this.internalConnStatus$.value, desiredStatus: status })),
@@ -129,7 +135,7 @@ export class HubConnection<THub> {
 
 	connect(data?: () => Dictionary<string>): Observable<void> {
 		// console.warn("[connect] init", data);
-		this.desiredState$.next(DesiredConnectionStatus.connected);
+		this._desiredStatus$.next(DesiredConnectionStatus.connected);
 		if (this._connectionState$.value.status !== ConnectionStatus.disconnected) {
 			console.warn(`${this.source} session already connecting/connected`);
 			return emptyNext();
@@ -155,7 +161,7 @@ export class HubConnection<THub> {
 
 	disconnect(): Observable<void> {
 		// console.warn("[disconnect] init");
-		this.desiredState$.next(DesiredConnectionStatus.disconnected);
+		this._desiredStatus$.next(DesiredConnectionStatus.disconnected);
 		return this.untilDisconnects$();
 	}
 
@@ -209,7 +215,7 @@ export class HubConnection<THub> {
 
 	dispose(): void {
 		this.disconnect();
-		this.desiredState$.complete();
+		this._desiredStatus$.complete();
 		this._connectionState$.complete();
 		this.internalConnStatus$.complete();
 		this._destroy$.next();
@@ -236,7 +242,7 @@ export class HubConnection<THub> {
 	}
 
 	private untilDesiredDisconnects$(): Observable<void> {
-		return this.desiredState$.pipe(
+		return this._desiredStatus$.pipe(
 			first(state => state === DesiredConnectionStatus.disconnected),
 			map(() => undefined),
 		);
@@ -304,7 +310,7 @@ export class HubConnection<THub> {
 
 	private shouldReconnect(state: ConnectionState): boolean {
 		return state.status === ConnectionStatus.disconnected
-			&& this.desiredState$.value === DesiredConnectionStatus.connected
+			&& this._desiredStatus$.value === DesiredConnectionStatus.connected
 			&& (state.reason === errorReasonName
 				|| (!state.reason && !this.stopping && this.reconnectOnCleanClose));
 	}
@@ -328,7 +334,7 @@ export class HubConnection<THub> {
 		const onConnected$ = this.connectionState$.pipe(
 			filter(state => state.status === ConnectionStatus.connected),
 		);
-		const onDisconnect$ = this.desiredState$.pipe(
+		const onDisconnect$ = this._desiredStatus$.pipe(
 			filter(state => state === DesiredConnectionStatus.disconnected),
 		);
 		const resetAttempts$ = merge(onConnected$, onDisconnect$).pipe(
