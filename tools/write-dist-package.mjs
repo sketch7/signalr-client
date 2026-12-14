@@ -7,12 +7,10 @@ const manifest = JSON.parse(await readFile(new URL("../libs/signalr-client/packa
 for (const field of ["scripts", "devDependencies", "packageManager", "volta", "versionSuffix", "private", "engines"]) {
 	delete manifest[field];
 }
-for (const conditions of Object.values(manifest.exports)) {
-	delete conditions["@ssv/source"];
-	for (const condition of Object.keys(conditions)) {
-		conditions[condition] = conditions[condition].replace(/^\.\/dist\//, "./");
-	}
-}
+manifest.exports = {
+	".": { types: "./index.d.ts", default: "./index.js" },
+	"./testing": { types: "./testing.d.ts", default: "./testing.js" },
+};
 manifest.main = "./index.js";
 manifest.types = "./index.d.ts";
 await checkDistPackage(manifest, fileURLToPath(new URL("../dist/libs/signalr-client/", import.meta.url)));

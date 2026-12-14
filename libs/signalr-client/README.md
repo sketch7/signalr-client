@@ -1,7 +1,7 @@
 [projectUri]: https://github.com/sketch7/signalr-client
-[changeLog]: ./CHANGELOG.md
-[developmentWorkflowWiki]: ./docs/DEVELOPMENT-WORKFLOW.md
-[apiWiki]: ./docs/API.md
+[changeLog]: ../../CHANGELOG.md
+[developmentWorkflowWiki]: ../../docs/DEVELOPMENT-WORKFLOW.md
+[apiWiki]: ../../docs/API.md
 [npm]: https://www.npmjs.com/package/@ssv/signalr-client
 
 # @ssv/signalr-client
