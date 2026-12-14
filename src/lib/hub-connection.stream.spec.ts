@@ -6,6 +6,7 @@ import { HubConnection } from "./hub-connection";
 describe("HubConnection - native stream disposal", () => {
 	let connection: HubConnection<{ Updates: string }>;
 	let native: NativeHubConnection;
+	let serverClose: () => void;
 	const streams: { connection: NativeHubConnection; observer: IStreamSubscriber<string>; dispose: ReturnType<typeof vi.fn> }[] = [];
 
 	beforeEach(async () => {
@@ -16,6 +17,9 @@ describe("HubConnection - native stream disposal", () => {
 			endpointUri: "http://localhost/streams",
 			configureSignalRHubConnection: hub => {
 				native = hub;
+				vi.spyOn(hub, "onclose").mockImplementation(callback => {
+					serverClose = () => callback();
+				});
 				vi.spyOn(hub, "start").mockResolvedValue();
 				vi.spyOn(hub, "stop").mockResolvedValue();
 				vi.spyOn(hub, "send").mockResolvedValue();
@@ -44,6 +48,16 @@ describe("HubConnection - native stream disposal", () => {
 		expect(streams[0].dispose).toHaveBeenCalledTimes(1);
 		await vi.advanceTimersByTimeAsync(1);
 		expect(native.send).toHaveBeenCalledExactlyOnceWith("StreamUnsubscribe", "Updates", "first");
+	});
+
+	it("sends no legacy unsubscribe command when the stream is unsubscribed while disconnected", async () => {
+		const subscription = connection.stream<string>("Updates").subscribe();
+		serverClose();
+		expect(connection.connectionState.status).toBe("disconnected");
+		subscription.unsubscribe();
+		await vi.advanceTimersByTimeAsync(1);
+		expect(native.send).not.toHaveBeenCalled();
+		expect(streams.at(-1)?.dispose).toHaveBeenCalledTimes(1);
 	});
 
 	it("disposes once when the server completes before the consumer unsubscribes", () => {
