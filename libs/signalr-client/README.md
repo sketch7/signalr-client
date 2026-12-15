@@ -54,7 +54,7 @@ interface HeroHub {
   streams: { HeroUpdates(id: string): Hero };
 }
 
-hub.send("ChangeGroups", ["heroes"]).subscribe(); // Observable<void>
+hub.send("ChangeGroups", ["heroes"]).subscribe(); // Observable<void>; sends on subscribe
 hub.invoke("GetHero", "1").subscribe(hero => hero.name); // Observable<Hero>
 ```
 

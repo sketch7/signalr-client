@@ -63,7 +63,7 @@ libs/signalr-client/
   src/lib/signalr-client.ts       # the ONLY public surface: explicit named exports
   src/lib/hub-connection.ts       # HubConnection<THub>: state machine, retries, on/send/invoke/stream
   src/lib/hub-connection.factory.ts
-  src/lib/hub-connection.model.ts # options, ConnectionState, enums, errorCodes
+  src/lib/hub-connection.model.ts # options, ConnectionState, status unions, errorCodes
   src/lib/hub-definition.ts       # HubDef, UntypedHub, name/args/result inference types
   src/lib/reconnection-strategy.ts
   src/lib/version.ts              # stamped by CD
@@ -156,11 +156,14 @@ events: {
 
 ### Behavior to keep in mind
 
-- `connect()` is cold. `factory.connectAll()` calls it without subscribing, so it sets the desired status but
-  opens nothing.
-- `HubConnectionFactory.create` forces `transport: WebSockets` when unset and mutates the passed options.
+- `connect()`, `send()`, and `invoke()` are cold: nothing happens until subscribed. `disconnect()` acts on call.
+  `factory.connectAll()` subscribes to each `connect()` for the caller.
+- `HubConnectionFactory.create` copies the options and defaults `transport` to WebSockets on the copy.
+- Status values are const objects with same-name union types (not enums). oxlint's `no-redeclare` needs a
+  line-level disable on the const.
 - `setData` always rebuilds the connection, even with unchanged data (a skipped case in `hub-connection.setData.spec.ts` tracks this).
-- The library logs through `console.*`; there is no logger hook.
+- The library logs through the `ILogger` from `options.logger` (`utils/logger.ts`, default `LogLevel.Information`),
+  never `console.*` directly.
 
 ## In-Repo Skills
 

@@ -38,10 +38,117 @@ hub.invoke("GetHero", "1"); // Observable<Hero>
 hub.stream("HeroUpdates", "1"); // Observable<Hero>
 ```
 
+- `send` and `invoke` are lazy, like `connect()`: nothing reaches the server until the Observable is subscribed, and each subscription calls the hub again. A `send` that was never subscribed used to send; it now does nothing, and no compile error points it out. Subscribe to every `send`, or return it to something that subscribes, such as an NGXS action.
+
+Before:
+
+```ts
+hub.send("ChangeGroups", ["heroes"]); // sent at once
+```
+
+After:
+
+```ts
+hub.send("ChangeGroups", ["heroes"]).subscribe(); // sent on subscribe
+```
+
+- `ConnectionState` is a union keyed by `reason`, so `state.data` narrows instead of being `unknown`. `reason` is typed as `ConnectionStateReason` (`"error" | "reconnecting" | "error.retry-limits-reached"`), and `errorCodes` is `as const`. Code that wrote other reasons, or read `data` without checking `reason`, no longer compiles.
+
+Before:
+
+```ts
+const { retryCount } = state.data as { retryCount: number };
+```
+
+After:
+
+```ts
+if (state.reason === "reconnecting") {
+  state.data.retryCount; // number
+}
+```
+
+- Library logs go through the `ILogger` that SignalR reads from `options.logger` instead of `console.*`. An `ILogger` is used as is, a `LogLevel` logs to the console from that level, and no value means `LogLevel.Information`, SignalR's own default. Messages are single strings now, and the retry message is `Debug`, so it is hidden by default.
+
+Before:
+
+```ts
+factory.create({ key: "hero", endpointUri: "/hero" }); // retries logged with console.debug
+```
+
+After:
+
+```ts
+factory.create({ key: "hero", endpointUri: "/hero", options: { logger: LogLevel.Debug } }); // show retries
+factory.create({ key: "hero", endpointUri: "/hero", options: { logger: appLogger } }); // any ILogger
+```
+
+- Query-string data is encoded with `URLSearchParams`, and it is appended with `&` when `endpointUri` already has a query string. Stop encoding values yourself, or they are encoded twice. Spaces become `+`.
+
+Before:
+
+```ts
+hub.connect(() => ({ token: encodeURIComponent(token) })); // "/hero?token=..." built by hand
+factory.create({ key: "hero", endpointUri: "/hero?region=euw" }); // "/hero?region=euw?token=..."
+```
+
+After:
+
+```ts
+hub.connect(() => ({ token })); // encoded by the library
+factory.create({ key: "hero", endpointUri: "/hero?region=euw" }); // "/hero?region=euw&token=..."
+```
+
+- `factory.create()` no longer mutates the options you pass. It copies them and sets `transport: HttpTransportType.WebSockets` on the copy when unset, so `transport` no longer appears on your object.
+
+Before:
+
+```ts
+factory.create(heroOptions);
+heroOptions.options?.transport; // HttpTransportType.WebSockets
+```
+
+After:
+
+```ts
+factory.create(heroOptions);
+heroOptions.options?.transport; // unchanged, e.g. undefined
+```
+
+- `factory.connectAll()` now opens the connections. It used to call `connect()` without subscribing, so it only set the desired status. Remove any workaround that connected each hub after `connectAll()`. Start failures show in each hub's `connectionState`, and the call still returns `void`.
+
+Before:
+
+```ts
+factory.connectAll(); // nothing connected
+factory.get("hero").connect().subscribe();
+```
+
+After:
+
+```ts
+factory.connectAll(); // every hub connects
+```
+
+- `ConnectionStatus` and `DesiredConnectionStatus` are const objects with same-name string-literal union types instead of enums. Values are unchanged, `ConnectionStatus.connected` still works, and plain strings such as `"connected"` are now accepted. Members can no longer be used as types; use the literal instead.
+
+Before:
+
+```ts
+let status: ConnectionStatus.connected;
+```
+
+After:
+
+```ts
+let status: "connected"; // or typeof ConnectionStatus.connected
+```
+
 ### Features
 
 - Add opt-in reconnection after clean server closes.
 - Expose the desired status read-only (`desiredStatus`, `desiredStatus$`).
+- Export `ConnectionStateReason`.
 
 ### Fixes
 

@@ -18,8 +18,8 @@ interface HeroHub {
 const hub = factory.get<HeroHub>("hero");
 hub.on("HeroChanged"); // Observable<Hero>
 hub.on("Ready"); // Observable<void>
-hub.send("ChangeGroups", ["heroes"]); // Observable<void>
-hub.invoke("GetHero", "1"); // Observable<Hero>
+hub.send("ChangeGroups", ["heroes"]); // Observable<void>; sends on subscribe
+hub.invoke("GetHero", "1"); // Observable<Hero>; invokes on subscribe
 hub.stream("HeroUpdates", "1"); // Observable<Hero>
 ```
 

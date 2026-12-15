@@ -29,7 +29,9 @@ const hub = factory.get<AppHub>("app"); // throws for an unknown key
 
 - Create connections in a service constructor or an app initializer, not per component; `create` replaces a connection with the same key without disposing the old one.
 - `factory.remove(key)` disposes the connection. A disposed connection never reconnects.
-- Without `options.transport`, the factory forces WebSockets (no negotiate fallback).
+- Without `options.transport`, the factory uses WebSockets (no negotiate fallback). It copies the options; your object is not changed.
+- `factory.connectAll()` connects every hub and `disconnectAll()` disconnects them; watch each hub's `connectionState$` for the result.
+- Library logs go through `options.logger` (an `ILogger` or a `LogLevel`), the same option SignalR reads. The default is `LogLevel.Information`, so retry logs (`Debug`) are hidden.
 
 ## Declare the hub contract
 
@@ -69,7 +71,7 @@ hub
   .subscribe(e => this.upsert(e.payload));
 hub.on(`${entityType}Changed`).subscribe(e => this.patch(e.payload));
 
-hub.send("ChangeGroups", ["heroes"]).subscribe(); // fire and forget
+hub.send("ChangeGroups", ["heroes"]).subscribe(); // fire and forget; nothing is sent without subscribe
 hub.invoke("GetHero", "1").subscribe(hero => this.hero.set(hero)); // awaits a result
 
 hub.disconnect().subscribe(); // on logout: cancels pending retries
@@ -77,10 +79,10 @@ hub.disconnect().subscribe(); // on logout: cancels pending retries
 
 - `connect()` is lazy: nothing opens until it is subscribed. Unsubscribing from it does **not** disconnect; call `disconnect()`.
 - With `retry.maximumAttempts` set, `connect()` errors with `error.retry-limits-reached` once start retries run out; handle the error.
-- The data function runs on every reconnect and merges over `defaultData` into the query string. Read the current token inside it; never capture a token value.
+- The data function runs on every reconnect and merges over `defaultData` into the query string. Read the current token inside it; never capture a token value. Values are URL-encoded for you; don't encode them yourself.
 - `setData(fn)` rebuilds the connection and reconnects only if it was connected. Each call rebuilds, even with unchanged data.
-- `on` and `stream` wait for `connected` and resubscribe after reconnects, so subscribe any time. `send` and `invoke` hit the native connection at once and error while disconnected: gate them on `connectionState$` or call them after `connect()` emits.
-- Observe `connectionState$` (`status`, `reason`, `data`). `reason: "reconnecting"` carries `{ retryCount, maximumAttempts, nextRetryMs }`; `reason: errorCodes.retryLimitsReached` means retries are exhausted. `desiredStatus$` tells requested closes from unrequested ones.
+- `on` and `stream` wait for `connected` and resubscribe after reconnects, so subscribe any time. `send` and `invoke` are lazy: they call the hub only when subscribed, once per subscription, and error while disconnected. Gate them on `connectionState$` or call them after `connect()` emits.
+- Observe `connectionState$` (`status`, `reason`, `data`). `status` is a string union (`"connected"` or `ConnectionStatus.connected`). Check `reason` to narrow `data`: `"reconnecting"` carries `{ retryCount, maximumAttempts, nextRetryMs }`, `"error"` carries `{ name, message }`, and `errorCodes.retryLimitsReached` means retries are exhausted. `desiredStatus$` tells requested closes from unrequested ones.
 
 ## Streams
 
@@ -178,6 +180,7 @@ See `arcane-ngx-workspace-linking` for the full Arcane linking setup.
 - Declaring the v5 flat contract (`interface AppHub { HeroChanged: string }`) or passing `on<T>()` result generics; migrate to `events`/`methods`/`streams`.
 - Mixing named events and a template-literal index signature in one object type (TS2411).
 - Capturing a token in `defaultData`/`connect` data instead of reading it on each call.
-- Expecting `factory.connectAll()` to open connections: it does not subscribe to `connect()`. Connect each hub explicitly.
+- Calling `send`/`invoke` without subscribing (or without returning the Observable to something that subscribes, such as an NGXS action): nothing is sent.
+- Encoding query-string data yourself; the library encodes it, so it gets encoded twice.
 - Using the mock builder for `on`/`invoke` tests; it has no handlers. Stub the factory or spy on the native connection.
 - Subscribing to `connect()` without an error handler while `retry.maximumAttempts` is set: it errors with `error.retry-limits-reached` when start retries run out.
