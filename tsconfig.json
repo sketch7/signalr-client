@@ -6,8 +6,9 @@
     "moduleResolution": "bundler",
     "lib": ["es2022", "dom"],
     "skipLibCheck": true,
-    "types": [],
-    "strict": false,
+    "types": ["vitest/globals", "node"],
+    "strict": true,
     "isolatedModules": true
-  }
+  },
+  "include": ["src/**/*.ts", "*.ts"]
 }

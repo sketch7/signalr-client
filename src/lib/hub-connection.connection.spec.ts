@@ -8,10 +8,10 @@ import { MockSignalRHubConnectionBuilder, MockSignalRHubBackend } from "./testin
 import { AUTO_RECONNECT_RECOVER_INTERVAL, HeroHub, createSUT } from "./testing/hub-connection.util";
 
 function promiseDelayResolve(ms: number) {
-	return new Promise(r => setTimeout(r, ms));
+	return new Promise<void>(r => setTimeout(r, ms));
 }
 function promiseDelayReject(ms: number, reason?: unknown) {
-	return new Promise((_, reject) => setTimeout(() => reject(reason), ms));
+	return new Promise<void>((_, reject) => setTimeout(() => reject(reason), ms));
 }
 vi.mock("@microsoft/signalr");
 
@@ -67,8 +67,8 @@ describe("HubConnection Specs", () => {
 
 				describe("and invoked again concurrently", () => {
 					beforeEach(() => {
-						hubBackend.connection.start = vi.fn().mockReturnValue(promiseDelayResolve(5));
-						hubBackend.connection.stop = vi.fn().mockReturnValue(promiseDelayResolve(5));
+						hubStartSpy.mockReturnValue(promiseDelayResolve(5));
+						hubStopSpy.mockReturnValue(promiseDelayResolve(5));
 					});
 
 					it("should connect once", async () => {
@@ -80,14 +80,14 @@ describe("HubConnection Specs", () => {
 						const state = await lastValueFrom(SUT.connectionState$.pipe(delay(20), first()));
 
 						expect(state.status).toBe(ConnectionStatus.connected);
-						expect(hubBackend.connection.start).toHaveBeenCalledTimes(1);
+						expect(hubStartSpy).toHaveBeenCalledTimes(1);
 					});
 				});
 
 				describe("and while connecting disconnect was invoked", () => {
 					beforeEach(() => {
-						hubBackend.connection.start = vi.fn().mockReturnValue(promiseDelayResolve(5));
-						hubBackend.connection.stop = vi.fn().mockReturnValue(promiseDelayResolve(5));
+						hubStartSpy.mockReturnValue(promiseDelayResolve(5));
+						hubStopSpy.mockReturnValue(promiseDelayResolve(5));
 					});
 
 					describe("and connects successfully", () => {
@@ -101,8 +101,8 @@ describe("HubConnection Specs", () => {
 									delay(2), // ensure start is in flight
 									withLatestFrom(SUT.connectionState$, (_x, y) => y),
 									tap(state => {
-										expect(hubBackend.connection.start).toHaveBeenCalledTimes(1);
-										expect(hubBackend.connection.stop).toHaveBeenCalledTimes(1);
+										expect(hubStartSpy).toHaveBeenCalledTimes(1);
+										expect(hubStopSpy).toHaveBeenCalledTimes(1);
 										expect(state.status).toBe(ConnectionStatus.disconnected);
 										done();
 									}),
@@ -122,8 +122,8 @@ describe("HubConnection Specs", () => {
 										switchMap(() => SUT.connect(() => ({ second: "true" }))),
 										withLatestFrom(SUT.connectionState$, (_x, y) => y),
 										tap(state => {
-											expect(hubBackend.connection.start).toHaveBeenCalledTimes(2);
-											expect(hubBackend.connection.stop).toHaveBeenCalledTimes(1);
+											expect(hubStartSpy).toHaveBeenCalledTimes(2);
+											expect(hubStopSpy).toHaveBeenCalledTimes(1);
 											expect(state.status).toBe(ConnectionStatus.connected);
 											done();
 										}),
@@ -135,7 +135,7 @@ describe("HubConnection Specs", () => {
 
 					describe("and connect fails", () => {
 						beforeEach(() => {
-							hubBackend.connection.start = vi.fn().mockReturnValue(promiseDelayReject(5));
+							hubStartSpy.mockReturnValue(promiseDelayReject(5));
 						});
 
 						it("should have status disconnected", () =>
@@ -152,7 +152,7 @@ describe("HubConnection Specs", () => {
 									tap(x => console.warn(">>>> [spec] after delay", x)),
 									tap(state => {
 										expect(state.status).toBe(ConnectionStatus.disconnected);
-										expect(hubBackend.connection.start).toHaveBeenCalledTimes(1);
+										expect(hubStartSpy).toHaveBeenCalledTimes(1);
 										done();
 									}),
 								);
@@ -163,7 +163,7 @@ describe("HubConnection Specs", () => {
 
 				describe("and fails to connect", () => {
 					beforeEach(() => {
-						hubBackend.connection.start = vi.fn().mockRejectedValue(new Error("Error while connecting"));
+						hubStartSpy.mockRejectedValue(new Error("Error while connecting"));
 					});
 
 					it("should have status reconnecting", () =>
@@ -186,7 +186,7 @@ describe("HubConnection Specs", () => {
 							// todo: try and use scheduler
 							SUT.connect().subscribe({
 								error: () => {
-									expect(hubBackend.connection.start).toBeCalledTimes(4); // todo: should this be one extra then specified?
+									expect(hubStartSpy).toBeCalledTimes(4); // todo: should this be one extra then specified?
 									done();
 								},
 							});

@@ -3,7 +3,7 @@
   "compilerOptions": {
     "declaration": true,
     "verbatimModuleSyntax": true,
-    "strict": true,
+    "types": [],
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noImplicitOverride": true,
