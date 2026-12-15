@@ -34,22 +34,56 @@ interface HeroHub {
 }
 const hub = factory.get<HeroHub>("hero");
 hub.on("HeroChanged"); // Observable<Hero>; only the first event argument is forwarded
-hub.invoke("GetHero", "1"); // Observable<Hero>
+hub.invoke("GetHero", "1"); // Promise<Hero>
 hub.stream("HeroUpdates", "1"); // Observable<Hero>
 ```
 
-- `send` and `invoke` are lazy, like `connect()`: nothing reaches the server until the Observable is subscribed, and each subscription calls the hub again. A `send` that was never subscribed used to send; it now does nothing, and no compile error points it out. Subscribe to every `send`, or return it to something that subscribes, such as an NGXS action.
+- `connect`, `disconnect`, `send`, and `invoke` return promises instead of Observables. They act at call time, so `.subscribe()` no longer compiles; use `await` or `.then()`. `connect()` resolves once connected (at once when already connected, after the in-flight attempt when one is running) and rejects with `Error(errorCodes.retryLimitsReached)` when start retries run out; an unawaited call raises no unhandled rejection. A `disconnect()` during a connect resolves that connect without connecting. `send` and `invoke` return SignalR's own promises. `on`, `stream`, `connectionState$`, and `desiredStatus$` stay Observables.
 
 Before:
 
 ```ts
-hub.send("ChangeGroups", ["heroes"]); // sent at once
+hub.connect().subscribe({ error: err => showOffline(err) });
+hub.send("ChangeGroups", ["heroes"]).subscribe();
+hub.invoke("GetHero", "1").subscribe(hero => this.hero.set(hero));
+hub.disconnect().subscribe();
 ```
 
 After:
 
 ```ts
-hub.send("ChangeGroups", ["heroes"]).subscribe(); // sent on subscribe
+await hub.connect().catch(err => showOffline(err));
+await hub.send("ChangeGroups", ["heroes"]);
+this.hero.set(await hub.invoke("GetHero", "1"));
+await hub.disconnect();
+```
+
+In RxJS pipelines, `switchMap`, `concatMap`, and `mergeMap` accept the promises directly. Where an Observable is required, such as `@arcane/ngx.store`'s `StoreHubClient.connect$()`, wrap the call in `defer`:
+
+```ts
+// Before
+connect$(): Observable<void> {
+  return this.connection.connect(() => ({ token: this.auth.token() }));
+}
+
+// After
+connect$(): Observable<void> {
+  return defer(() => this.connection.connect({ data: () => ({ token: this.auth.token() }) }));
+}
+```
+
+- `connect(data)` becomes `connect({ data, signal })`. `data` keeps its meaning: it sets the query-string data like `setData`.
+
+Before:
+
+```ts
+hub.connect(() => ({ token: getAccessToken() }));
+```
+
+After:
+
+```ts
+hub.connect({ data: () => ({ token: getAccessToken() }) });
 ```
 
 - `ConnectionState` is a union keyed by `reason`, so `state.data` narrows instead of being `unknown`. `reason` is typed as `ConnectionStateReason` (`"error" | "reconnecting" | "error.retry-limits-reached"`), and `errorCodes` is `as const`. Code that wrote other reasons, or read `data` without checking `reason`, no longer compiles.
@@ -88,14 +122,14 @@ factory.create({ key: "hero", endpointUri: "/hero", options: { logger: appLogger
 Before:
 
 ```ts
-hub.connect(() => ({ token: encodeURIComponent(token) })); // "/hero?token=..." built by hand
+hub.connect({ data: () => ({ token: encodeURIComponent(token) }) }); // "/hero?token=..." built by hand
 factory.create({ key: "hero", endpointUri: "/hero?region=euw" }); // "/hero?region=euw?token=..."
 ```
 
 After:
 
 ```ts
-hub.connect(() => ({ token })); // encoded by the library
+hub.connect({ data: () => ({ token }) }); // encoded by the library
 factory.create({ key: "hero", endpointUri: "/hero?region=euw" }); // "/hero?region=euw&token=..."
 ```
 
@@ -115,7 +149,7 @@ factory.create(heroOptions);
 heroOptions.options?.transport; // unchanged, e.g. undefined
 ```
 
-- `factory.connectAll()` now opens the connections. It used to call `connect()` without subscribing, so it only set the desired status. Remove any workaround that connected each hub after `connectAll()`. Start failures show in each hub's `connectionState`, and the call still returns `void`.
+- `factory.connectAll()` now opens the connections and returns `Promise<void>`. It used to call `connect()` without subscribing, so it only set the desired status. It resolves once every hub is connected and rejects with the first failure; an unawaited call raises no unhandled rejection, and failures also show in each hub's `connectionState`. `disconnectAll()` returns `Promise<void>` too. Remove any workaround that connected each hub after `connectAll()`.
 
 Before:
 
@@ -127,12 +161,18 @@ factory.get("hero").connect().subscribe();
 After:
 
 ```ts
-factory.connectAll(); // every hub connects
+await factory.connectAll(); // every hub connected
 ```
 
 ### Features
 
 - Add opt-in reconnection after clean server closes.
+- Cancel a connect with an `AbortSignal`: `connect({ signal })`. Aborting before it settles acts like `disconnect()` (retries stop, a partial connection is stopped, no reconnect follows) and rejects with `signal.reason`, so `AbortSignal.timeout(ms)` rejects with a `TimeoutError`. An already-aborted signal rejects without connecting.
+
+```ts
+await hub.connect({ signal: AbortSignal.timeout(10_000) });
+```
+
 - Expose the desired status read-only (`desiredStatus`, `desiredStatus$`).
 - Export `ConnectionStateReason`.
 - `ConnectionStatus` and `DesiredConnectionStatus` are const objects with same-name string-literal union types instead of enums, so plain strings such as `"connected"` are accepted alongside `ConnectionStatus.connected`. Members can no longer be used as types: write `"connected"` instead of the type `ConnectionStatus.connected`.

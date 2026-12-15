@@ -18,8 +18,8 @@ interface HeroHub {
 const hub = factory.get<HeroHub>("hero");
 hub.on("HeroChanged"); // Observable<Hero>
 hub.on("Ready"); // Observable<void>
-hub.send("ChangeGroups", ["heroes"]); // Observable<void>; sends on subscribe
-hub.invoke("GetHero", "1"); // Observable<Hero>; invokes on subscribe
+hub.send("ChangeGroups", ["heroes"]); // Promise<void>
+hub.invoke("GetHero", "1"); // Promise<Hero>
 hub.stream("HeroUpdates", "1"); // Observable<Hero>
 ```
 
@@ -36,7 +36,7 @@ Each section is optional. Calling `on`, `send`, `invoke`, or `stream` against a 
 ## Type rules
 
 - Names, arguments, and results are inferred from the handler signature; there are no result type arguments.
-- `invoke` and `stream` unwrap promises: `Hero` and `Promise<Hero>` both produce `Observable<Hero>`.
+- `invoke` and `stream` unwrap promises: `Hero` and `Promise<Hero>` both produce `Promise<Hero>` from `invoke` and `Observable<Hero>` from `stream`.
 - `on` emits only the first parameter. A handler with no parameters emits `undefined` (`Observable<void>`).
 - Overloaded handlers resolve to the last overload.
 

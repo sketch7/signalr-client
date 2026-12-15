@@ -61,7 +61,7 @@ green tests.
 libs/signalr-client/
   src/index.ts                    # re-exports ./lib/signalr-client
   src/lib/signalr-client.ts       # the ONLY public surface: explicit named exports
-  src/lib/hub-connection.ts       # HubConnection<THub>: state machine, retries, on/send/invoke/stream
+  src/lib/hub-connection.ts       # HubConnection<THub>: state machine, retries, promise calls, on/stream
   src/lib/hub-connection.factory.ts
   src/lib/hub-connection.model.ts # options, ConnectionState, status unions, errorCodes
   src/lib/hub-definition.ts       # HubDef, UntypedHub, name/args/result inference types
@@ -156,8 +156,11 @@ events: {
 
 ### Behavior to keep in mind
 
-- `connect()`, `send()`, and `invoke()` are cold: nothing happens until subscribed. `disconnect()` acts on call.
-  `factory.connectAll()` subscribes to each `connect()` for the caller.
+- `connect()`, `disconnect()`, `send()`, and `invoke()` return promises and act on call; `on`, `stream`,
+  `connectionState$`, and `desiredStatus$` stay Observables. Internal pipelines (reconnects) use the private
+  Observable `#connect$()`, never the public promise.
+- `connect()` marks its promise handled, so unawaited calls raise no unhandled rejection; `connectAll()` does
+  the same for its `Promise.all`. Aborting `connect({ signal })` calls `disconnect()` and rejects with `signal.reason`.
 - `HubConnectionFactory.create` copies the options and defaults `transport` to WebSockets on the copy.
 - Status values are const objects with same-name union types (not enums). oxlint's `no-redeclare` needs a
   line-level disable on the const.

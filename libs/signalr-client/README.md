@@ -19,7 +19,7 @@ const factory = new HubConnectionFactory();
 factory.create({ key: "hero", endpointUri: "/hero" });
 
 const hub = factory.get<HeroHub>("hero");
-hub.connect().subscribe();
+await hub.connect();
 hub.on("HeroChanged").subscribe(hero => console.log(hero.name));
 ```
 
@@ -54,8 +54,8 @@ interface HeroHub {
   streams: { HeroUpdates(id: string): Hero };
 }
 
-hub.send("ChangeGroups", ["heroes"]).subscribe(); // Observable<void>; sends on subscribe
-hub.invoke("GetHero", "1").subscribe(hero => hero.name); // Observable<Hero>
+await hub.send("ChangeGroups", ["heroes"]); // Promise<void>; sent at call time
+const hero = await hub.invoke("GetHero", "1"); // Promise<Hero>
 ```
 
 See [typed hubs](./docs/typed-hubs.md) for sections, index-signature events, and type rules.
@@ -66,10 +66,12 @@ See [typed hubs](./docs/typed-hubs.md) for sections, index-signature events, and
 - Avoid when: you only need to listen; `on` and `stream` wait for a connection on their own.
 
 ```ts
-hub.connect(() => ({ token: getAccessToken() })).subscribe();
+await hub.connect({ data: () => ({ token: getAccessToken() }), signal: AbortSignal.timeout(10_000) });
 hub.connectionState$.subscribe(state => console.log(state.status));
-hub.disconnect().subscribe();
+await hub.disconnect();
 ```
+
+`connect`, `disconnect`, `send`, and `invoke` return promises; `on`, `stream`, and the state streams are Observables.
 
 See [connection](./docs/connection.md) for state, data, timeouts, and reconnection.
 

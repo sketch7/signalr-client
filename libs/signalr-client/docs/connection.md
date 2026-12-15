@@ -4,22 +4,36 @@
 const hub = factory.get<HeroHub>("hero");
 
 hub.connectionState$.subscribe(state => console.log(state.status, state.reason));
-hub.connect(() => ({ token: getAccessToken() })).subscribe(() => console.log("connected"));
+await hub.connect({ data: () => ({ token: getAccessToken() }) });
 
 // later, e.g. on logout
-hub.disconnect().subscribe();
+await hub.disconnect();
 ```
 
 ## Connect and disconnect
 
-- `connect()` is lazy: subscribe to it to open the connection. It emits once connected, and emits at once with a warning when already connecting or connected.
-- Unsubscribing from `connect()` does not close the connection; call `disconnect()`.
-- With `retry.maximumAttempts` set, `connect()` errors with `error.retry-limits-reached` when start retries run out. Pass an error handler, or the error goes unhandled.
-- `disconnect()` cancels pending retries and emits once the connection is no longer connected.
+- `connect()` starts at once and returns a promise that resolves once connected. It resolves at once when already connected, and waits for a connect already in progress.
+- With `retry.maximumAttempts` set, `connect()` rejects with `Error("error.retry-limits-reached")` when start retries run out. Await it and handle the rejection if you need to know; a call you don't await never raises an unhandled rejection, and the failure also shows in `connectionState$`.
+- A `disconnect()` during a connect cancels it: the connect promise resolves without connecting, so check `connectionState` if that matters.
+- `disconnect()` cancels pending retries and resolves once the connection is no longer connected.
 - `factory.remove(key)` and `hub.dispose()` disconnect and complete the connection's observables; a disposed connection cannot reconnect.
 - `on` and `stream` wait for `connected` and resubscribe after a reconnect, so subscribe to them in any order.
-- `send` and `invoke` are lazy too: nothing reaches the server until you subscribe, and each subscription calls the hub again. They error while disconnected.
-- `factory.connectAll()` connects every hub; `factory.disconnectAll()` disconnects them. Neither returns anything: watch each hub's `connectionState$`.
+- `send` and `invoke` call the hub at once and return SignalR's promises; they reject while disconnected.
+- `factory.connectAll()` connects every hub and rejects with the first failure; a call you don't await is safe. `factory.disconnectAll()` resolves once every hub is disconnected.
+- In RxJS pipelines, `switchMap`, `concatMap`, and `mergeMap` accept the promises directly. Where an Observable is required, wrap the call: `defer(() => hub.connect())`.
+
+### Cancel a connect
+
+```ts
+await hub.connect({ signal: AbortSignal.timeout(10_000) }); // rejects with a TimeoutError after 10 s
+
+const controller = new AbortController();
+const connected = hub.connect({ signal: controller.signal });
+controller.abort(); // like disconnect(): stops retries; `connected` rejects with controller.signal.reason
+```
+
+- Aborting before the promise settles acts like `disconnect()`: the desired status becomes `disconnected`, retries stop, a partial connection is stopped, and no reconnect follows. The promise rejects with `signal.reason`.
+- An already-aborted signal rejects at once without connecting. An abort after the promise resolved does nothing.
 
 ## Connection state
 
@@ -55,11 +69,11 @@ factory.create({
   defaultData: () => ({ locale: getLocale() }),
 });
 
-hub.connect(() => ({ token: getAccessToken() })).subscribe();
+await hub.connect({ data: () => ({ token: getAccessToken() }) });
 hub.setData(() => ({ token: getAccessToken(), tenant: "acme" }));
 ```
 
-- `defaultData` and the data passed to `connect` or `setData` merge into the query string; later keys win.
+- `defaultData` and the `data` passed to `connect` or `setData` merge into the query string; later keys win.
 - Values are encoded for you (`URLSearchParams`, so a space becomes `+`); don't encode them yourself. An `endpointUri` that already has a query string gets the data appended with `&`.
 - The functions run again on every reconnect, so return the current token rather than a captured one.
 - `setData` rebuilds the connection and reconnects only if it was connected. Each call rebuilds, even with unchanged data.
