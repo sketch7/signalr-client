@@ -51,8 +51,8 @@ green tests.
 - Publishing runs `nx release publish` from `libs/signalr-client` (`nx-release-publish.packageRoot`). The
   build must run first, because tsdown writes the `exports` that get published.
 - `pnpm release --dry-run --tag rc` previews publication locally.
-- `ci.yml` runs on PRs into `main`, `v*`, and `*.x`; both workflows ignore `**.md`. Read the
-  `arcane-ci-cd-workflows` skill before editing them.
+- `ci.yml` runs on PRs into `main`, `v*`, and `*.x`; both workflows ignore `**.md`. Keep the `sketch7/.github` reusable
+  workflow pins (`node-libs-v3`, `release-v2`) in sync with the sibling `@ssv` repos when editing them.
 - Record breaking changes per major in `CHANGELOG.md` with before/after snippets.
 
 ## Architecture
@@ -179,11 +179,7 @@ Installed from elsewhere (managed by the Skills CLI and recorded in `skills-lock
 - [arcane-testing-principles](.agents/skills/arcane-testing-principles/SKILL.md): what and how to test
 - [arcane-docs-style](.agents/skills/arcane-docs-style/SKILL.md): TSDoc, README, and feature-doc style
 - [arcane-conventional-commit](.agents/skills/arcane-conventional-commit/SKILL.md): commit and PR title dialect
-- [arcane-git-workflow](.agents/skills/arcane-git-workflow/SKILL.md): branches, PRs, worktrees
-- [arcane-dev-loop](.agents/skills/arcane-dev-loop/SKILL.md): which checks to run while iterating
 - [arcane-branch-review](.agents/skills/arcane-branch-review/SKILL.md): final review before merge
-- [arcane-ci-cd-workflows](.agents/skills/arcane-ci-cd-workflows/SKILL.md): the reusable `sketch7/.github`
-  workflows that `ci.yml` and `cd.yml` wrap
 - [arcane-agent-skills](.agents/skills/arcane-agent-skills/SKILL.md): installing and updating shared skills
 - [vitest](.agents/skills/vitest/SKILL.md),
   [typescript-advanced-types](.agents/skills/typescript-advanced-types/SKILL.md)
