@@ -46,7 +46,7 @@ import type {
 	HubStreamResult,
 } from "./hub-definition";
 import { getReconnectionDelay } from "./reconnection-strategy";
-import { buildQueryString } from "./utils/query-string";
+import { appendQueryString } from "./utils/query-string";
 import { emptyNext } from "./utils/rxjs";
 
 const errorReasonName = "error";
@@ -115,10 +115,9 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 			map(connectionOpts => [connectionOpts, this.internalConnStatus$.value] as [HubConnectionOptions, InternalConnectionStatus]),
 			switchMap(([connectionOpts, prevConnectionStatus]) =>
 				this._disconnect().pipe(
-					map(() => this.mergeConnectionData(connectionOpts)),
-					map(buildQueryString),
-					tap(queryString => {
-						this.connectionBuilder.withUrl(`${connectionOpts.endpointUri}${queryString}`, connectionOpts.options!);
+					map(() => appendQueryString(connectionOpts.endpointUri, this.mergeConnectionData(connectionOpts))),
+					tap(url => {
+						this.connectionBuilder.withUrl(url, connectionOpts.options!);
 
 						if (connectionOpts.protocol) {
 							this.connectionBuilder = this.connectionBuilder.withHubProtocol(connectionOpts.protocol);
