@@ -6,7 +6,7 @@
 
 ## Development
 
-Use Node.js >=24.15.0 (pinned to 24.22.1) and pnpm 12.29.0. From the repository root, run `pnpm install --frozen-lockfile`, then `pnpm fmt:check`, `pnpm lint`, `pnpm test` and `pnpm build`. The type-checked build emits `dist/libs/signalr-client`. Use `pnpm start` to watch, `pnpm tdd` for the Vitest UI, and `pnpm release --dry-run --tag rc` to preview publication.
+Use Node.js >=24.15.0 (pinned to 24.22.1) and pnpm 12.29.0. From the repository root, run `pnpm install --frozen-lockfile`, then `pnpm fmt:check`, `pnpm lint`, `pnpm test` and `pnpm build`. The type-checked build emits `libs/signalr-client/dist` and writes its exports into `libs/signalr-client/package.json`, which is published from that directory. Use `pnpm start` to watch, `pnpm tdd` for the Vitest UI, and `pnpm release --dry-run --tag rc` to preview publication.
 
 The private root holds tooling dependencies and the release version. CD replaces `0.0.0-PLACEHOLDER` in `libs/**/{package.json,version.ts}` before building; `pre-release-build` follows the shared publish flow with `nx release version $VERSION`.
 

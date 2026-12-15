@@ -1,9 +1,10 @@
 {
   "name": "@ssv/signalr-client-workspace",
-  "engines": {
-    "node": ">=24.15.0",
-    "pnpm": ">=12.29.0",
-    "npm": ">=10.0.0"
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=24.15.0"
+    }
   },
   "volta": {
     "node": "24.22.1"
@@ -23,6 +24,7 @@
   },
   "license": "MIT",
   "devDependencies": {
+    "@arethetypeswrong/core": "^0.18.5",
     "@microsoft/signalr": ">=11.0.0",
     "@nx/js": "24.1.1",
     "@nx/workspace": "24.1.1",
@@ -32,6 +34,7 @@
     "nx": "24.1.1",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
+    "publint": "^0.3.25",
     "rxjs": "^7.8.2",
     "tsdown": "^0.23.10",
     "typescript": "~6.0.3",

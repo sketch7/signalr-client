@@ -33,12 +33,25 @@
   },
   "type": "module",
   "sideEffects": false,
+  "files": [
+    "dist"
+  ],
   "exports": {
     ".": {
-      "@ssv/source": "./src/index.ts"
+      "@ssv/source": "./src/index.ts",
+      "default": "./dist/index.js"
     },
     "./testing": {
-      "@ssv/source": "./src/lib/testing/index.ts"
+      "@ssv/source": "./src/lib/testing/index.ts",
+      "default": "./dist/testing.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": "./dist/index.js",
+      "./testing": "./dist/testing.js",
+      "./package.json": "./package.json"
     }
   }
 }
