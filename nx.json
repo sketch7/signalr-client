@@ -40,8 +40,5 @@
         "stageChanges": false
       }
     }
-  },
-  "affected": {
-    "legacy": true
   }
 }
