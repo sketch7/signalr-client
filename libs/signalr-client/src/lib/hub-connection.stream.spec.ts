@@ -1,11 +1,13 @@
 import type { HubConnection as NativeHubConnection, IStreamSubscriber } from "@microsoft/signalr";
 import { lastValueFrom } from "rxjs";
+import type { MockInstance } from "vitest";
 
 import { HubConnection } from "./hub-connection";
 
 describe("HubConnection - native stream disposal", () => {
 	let connection: HubConnection<{ streams: { Updates(id?: string): string } }>;
 	let native: NativeHubConnection;
+	let send: MockInstance<NativeHubConnection["send"]>;
 	let serverClose: () => void;
 	const streams: { connection: NativeHubConnection; observer: IStreamSubscriber<string>; dispose: ReturnType<typeof vi.fn> }[] = [];
 
@@ -22,7 +24,7 @@ describe("HubConnection - native stream disposal", () => {
 				});
 				vi.spyOn(hub, "start").mockResolvedValue();
 				vi.spyOn(hub, "stop").mockResolvedValue();
-				vi.spyOn(hub, "send").mockResolvedValue();
+				send = vi.spyOn(hub, "send").mockResolvedValue();
 				vi.spyOn(hub, "stream").mockImplementation(() => ({
 					subscribe: observer => {
 						const dispose = vi.fn();
@@ -47,7 +49,7 @@ describe("HubConnection - native stream disposal", () => {
 		subscription.unsubscribe();
 		expect(streams[0].dispose).toHaveBeenCalledTimes(1);
 		await vi.advanceTimersByTimeAsync(1);
-		expect(native.send).toHaveBeenCalledExactlyOnceWith("StreamUnsubscribe", "Updates", "first");
+		expect(send).toHaveBeenCalledExactlyOnceWith("StreamUnsubscribe", "Updates", "first");
 	});
 
 	it("sends no legacy unsubscribe command when the stream is unsubscribed while disconnected", async () => {
@@ -56,7 +58,7 @@ describe("HubConnection - native stream disposal", () => {
 		expect(connection.connectionState.status).toBe("disconnected");
 		subscription.unsubscribe();
 		await vi.advanceTimersByTimeAsync(1);
-		expect(native.send).not.toHaveBeenCalled();
+		expect(send).not.toHaveBeenCalled();
 		expect(streams.at(-1)?.dispose).toHaveBeenCalledTimes(1);
 	});
 

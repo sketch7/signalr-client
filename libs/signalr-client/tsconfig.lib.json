@@ -1,9 +1,9 @@
 {
-  "extends": "../../tsconfig.json",
+  "extends": "./tsconfig.json",
   "compilerOptions": {
     "declaration": true,
     "verbatimModuleSyntax": true,
-    "strict": true,
+    "types": [],
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noImplicitOverride": true,
