@@ -1,8 +1,15 @@
 import type { Observable } from "rxjs";
 import { expectTypeOf } from "vitest";
 
-import { ConnectionStatus, DesiredConnectionStatus, HubConnection, HubConnectionFactory } from "./signalr-client";
-import type { ConnectionState, ConnectionStateReason, UntypedHub } from "./signalr-client";
+import {
+	type ConnectionState,
+	type ConnectionStateReason,
+	type ConnectionStatus,
+	type DesiredConnectionStatus,
+	HubConnection,
+	HubConnectionFactory,
+	type UntypedHub,
+} from "./signalr-client";
 
 interface Entity {
 	id: string;
@@ -153,13 +160,14 @@ function migrationGuards(factory: HubConnectionFactory) {
 function statusValues(connection: HubConnection) {
 	expectTypeOf<ConnectionStatus>().toEqualTypeOf<"disconnected" | "connecting" | "connected">();
 	expectTypeOf<DesiredConnectionStatus>().toEqualTypeOf<"disconnected" | "connected">();
-	expectTypeOf(ConnectionStatus.connected).toEqualTypeOf<"connected">();
 	expectTypeOf(connection.connectionState.status).toEqualTypeOf<ConnectionStatus>();
 	const status: ConnectionStatus = "connected";
 	const desired: DesiredConnectionStatus = "connected";
 	// @ts-expect-error Unknown status.
 	const unknownStatus: ConnectionStatus = "ready";
-	return [status, desired, unknownStatus];
+	// @ts-expect-error Status types are plain string unions with no runtime value.
+	const statusValue = ConnectionStatus.connected;
+	return [status, desired, unknownStatus, statusValue];
 }
 
 function stateReasons(state: ConnectionState) {

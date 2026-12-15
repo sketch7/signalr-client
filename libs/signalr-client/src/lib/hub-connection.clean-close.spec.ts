@@ -2,7 +2,7 @@ import * as signalr from "@microsoft/signalr";
 import { filter, skip } from "rxjs";
 import type { Mock } from "vitest";
 
-import { ConnectionOptions, ConnectionStatus, HubConnection } from "../index";
+import { ConnectionOptions, HubConnection } from "../index";
 import { MockSignalRHubConnectionBuilder } from "./testing";
 
 vi.mock("@microsoft/signalr");
@@ -55,7 +55,7 @@ describe("HubConnection - clean close", () => {
 
 		token = "token-2";
 		backend.disconnect();
-		expect(connection.connectionState).toEqual({ status: ConnectionStatus.disconnected });
+		expect(connection.connectionState).toEqual({ status: "disconnected" });
 		await vi.advanceTimersByTimeAsync(99);
 		expect(start).toHaveBeenCalledTimes(1);
 		await vi.advanceTimersByTimeAsync(1);
@@ -63,7 +63,7 @@ describe("HubConnection - clean close", () => {
 		expect(start).toHaveBeenCalledTimes(2);
 		expect(queryDataFactory).toHaveBeenCalledTimes(initialFactoryCalls + 1);
 		expect(withUrl).toHaveBeenLastCalledWith("/auth?token=token-2", expect.any(Object));
-		expect(connection.connectionState.status).toBe(ConnectionStatus.connected);
+		expect(connection.connectionState.status).toBe("connected");
 	});
 
 	it("should invoke SignalR's accessTokenFactory again on reconnect", async () => {
@@ -123,7 +123,7 @@ describe("HubConnection - clean close", () => {
 
 		expect(accessTokenFactory).toHaveBeenCalledTimes(2);
 		expect(negotiate.mock.lastCall?.[0].headers?.Authorization).toBe("Bearer token-2");
-		expect(connection.connectionState.status).toBe(ConnectionStatus.connected);
+		expect(connection.connectionState.status).toBe("connected");
 	});
 
 	it.each([undefined, false])("should leave a clean close disconnected when the option is %s", async enabled => {
@@ -134,7 +134,7 @@ describe("HubConnection - clean close", () => {
 		await vi.advanceTimersByTimeAsync(20000);
 
 		expect(start).toHaveBeenCalledTimes(1);
-		expect(connection.connectionState.status).toBe(ConnectionStatus.disconnected);
+		expect(connection.connectionState.status).toBe("disconnected");
 	});
 
 	it("should not connect before the app asks for a connection", async () => {
@@ -155,7 +155,7 @@ describe("HubConnection - clean close", () => {
 		await vi.advanceTimersByTimeAsync(20000);
 
 		expect(start).toHaveBeenCalledTimes(1);
-		expect(connection.connectionState.status).toBe(ConnectionStatus.disconnected);
+		expect(connection.connectionState.status).toBe("disconnected");
 	});
 
 	it("should cancel a pending reconnect when disposed", async () => {
@@ -178,7 +178,7 @@ describe("HubConnection - clean close", () => {
 		await vi.advanceTimersByTimeAsync(100);
 
 		expect(start).toHaveBeenCalledTimes(2);
-		expect(connection.connectionState.status).toBe(ConnectionStatus.connected);
+		expect(connection.connectionState.status).toBe("connected");
 	});
 
 	it.each([undefined, new Error("Transport failed")])(
@@ -190,7 +190,7 @@ describe("HubConnection - clean close", () => {
 			connection.connectionState$
 				.pipe(
 					skip(1),
-					filter(state => state.status === ConnectionStatus.connected),
+					filter(state => state.status === "connected"),
 				)
 				.subscribe(reconnected);
 
@@ -201,7 +201,7 @@ describe("HubConnection - clean close", () => {
 				await vi.advanceTimersByTimeAsync(1);
 				expect(start).toHaveBeenCalledTimes(index + 2);
 				expect(reconnected).toHaveBeenCalledTimes(index + 1);
-				expect(connection.connectionState.status).toBe(ConnectionStatus.connected);
+				expect(connection.connectionState.status).toBe("connected");
 			}
 		},
 	);
@@ -215,7 +215,7 @@ describe("HubConnection - clean close", () => {
 		// Close backoff (100 ms), then three start retries (100 + 200 + 300 ms).
 		await vi.advanceTimersByTimeAsync(700);
 		expect(start).toHaveBeenCalledTimes(5);
-		expect(connection.connectionState.status).toBe(ConnectionStatus.disconnected);
+		expect(connection.connectionState.status).toBe("disconnected");
 
 		await vi.advanceTimersByTimeAsync(9999);
 		expect(start).toHaveBeenCalledTimes(5);
@@ -223,7 +223,7 @@ describe("HubConnection - clean close", () => {
 		await vi.advanceTimersByTimeAsync(101);
 
 		expect(start).toHaveBeenCalledTimes(6);
-		expect(connection.connectionState.status).toBe(ConnectionStatus.connected);
+		expect(connection.connectionState.status).toBe("connected");
 	});
 
 	it("should recover after close callbacks exhaust the close retry budget", async () => {
@@ -233,13 +233,13 @@ describe("HubConnection - clean close", () => {
 		for (let index = 0; index < 4; index++) {
 			backend.disconnect(index === 1 ? new Error("Transport failed") : undefined);
 		}
-		expect(connection.connectionState.status).toBe(ConnectionStatus.disconnected);
+		expect(connection.connectionState.status).toBe("disconnected");
 		await vi.advanceTimersByTimeAsync(9999);
 		expect(start).toHaveBeenCalledTimes(1);
 		await vi.advanceTimersByTimeAsync(101);
 
 		expect(start).toHaveBeenCalledTimes(2);
-		expect(connection.connectionState.status).toBe(ConnectionStatus.connected);
+		expect(connection.connectionState.status).toBe("connected");
 	});
 
 	it.each(["pending", "exhausted"])("should cancel %s retries when the user disconnects", async phase => {
@@ -257,7 +257,7 @@ describe("HubConnection - clean close", () => {
 		await vi.advanceTimersByTimeAsync(20000);
 
 		expect(start).toHaveBeenCalledTimes(startsBeforeDisconnect);
-		expect(connection.connectionState.status).toBe(ConnectionStatus.disconnected);
+		expect(connection.connectionState.status).toBe("disconnected");
 	});
 
 	it("should use new data when setData runs during a pending clean-close retry", async () => {
@@ -271,7 +271,7 @@ describe("HubConnection - clean close", () => {
 
 		expect(start).toHaveBeenCalledTimes(2);
 		expect(withUrl).toHaveBeenLastCalledWith("/auth?token=token-2", expect.any(Object));
-		expect(connection.connectionState.status).toBe(ConnectionStatus.connected);
+		expect(connection.connectionState.status).toBe("connected");
 	});
 
 	it("should finish the running reconnect when a second clean close arrives", async () => {
@@ -294,7 +294,7 @@ describe("HubConnection - clean close", () => {
 		await vi.advanceTimersByTimeAsync(20000);
 
 		expect(start).toHaveBeenCalledTimes(2);
-		expect(connection.connectionState.status).toBe(ConnectionStatus.connected);
+		expect(connection.connectionState.status).toBe("connected");
 	});
 
 	it("should rebuild once when setData stops a wanted connection, even with no retry delay", async () => {
@@ -308,6 +308,6 @@ describe("HubConnection - clean close", () => {
 		expect(start).toHaveBeenCalledTimes(2);
 		expect(queryDataFactory).toHaveBeenCalledTimes(1);
 		expect(withUrl).toHaveBeenLastCalledWith("/auth?token=token-2", expect.any(Object));
-		expect(connection.connectionState.status).toBe(ConnectionStatus.connected);
+		expect(connection.connectionState.status).toBe("connected");
 	});
 });

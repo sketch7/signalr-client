@@ -3,7 +3,7 @@ import { firstValueFrom, lastValueFrom, first, switchMap, tap, skip } from "rxjs
 import type { Mock, MockInstance } from "vitest";
 
 import { HubConnection } from "./hub-connection";
-import { ConnectionStatus, DesiredConnectionStatus, errorCodes } from "./hub-connection.model";
+import { errorCodes } from "./hub-connection.model";
 import { MockSignalRHubConnectionBuilder, MockSignalRHubBackend } from "./testing";
 import { AUTO_RECONNECT_RECOVER_INTERVAL, HeroHub, createSUT } from "./testing/hub-connection.util";
 
@@ -47,7 +47,7 @@ describe("HubConnection Specs", () => {
 					it("should resolve once connected", async () => {
 						await SUT.connect();
 
-						expect(SUT.connectionState.status).toBe(ConnectionStatus.connected);
+						expect(SUT.connectionState.status).toBe("connected");
 					});
 
 					it("should resolve at once when already connected", async () => {
@@ -60,14 +60,14 @@ describe("HubConnection Specs", () => {
 				});
 
 				it("should follow the desired status from connect to disconnect", async () => {
-					expect(SUT.desiredStatus).toBe(DesiredConnectionStatus.disconnected);
+					expect(SUT.desiredStatus).toBe("disconnected");
 
 					await SUT.connect();
-					expect(SUT.desiredStatus).toBe(DesiredConnectionStatus.connected);
+					expect(SUT.desiredStatus).toBe("connected");
 
 					await SUT.disconnect();
-					expect(SUT.desiredStatus).toBe(DesiredConnectionStatus.disconnected);
-					expect(SUT.connectionState.status).toBe(ConnectionStatus.disconnected);
+					expect(SUT.desiredStatus).toBe("disconnected");
+					expect(SUT.connectionState.status).toBe("disconnected");
 				});
 
 				describe("and invoked again concurrently", () => {
@@ -81,7 +81,7 @@ describe("HubConnection Specs", () => {
 						const second = SUT.connect();
 
 						await second;
-						expect(SUT.connectionState.status).toBe(ConnectionStatus.connected);
+						expect(SUT.connectionState.status).toBe("connected");
 						await firstConnect;
 						expect(hubStartSpy).toHaveBeenCalledTimes(1);
 					});
@@ -104,7 +104,7 @@ describe("HubConnection Specs", () => {
 
 							expect(hubStartSpy).toHaveBeenCalledTimes(1);
 							expect(hubStopSpy).toHaveBeenCalledTimes(1);
-							expect(SUT.connectionState.status).toBe(ConnectionStatus.disconnected);
+							expect(SUT.connectionState.status).toBe("disconnected");
 						});
 
 						describe("and connects with different data", () => {
@@ -119,7 +119,7 @@ describe("HubConnection Specs", () => {
 
 								expect(hubStartSpy).toHaveBeenCalledTimes(2);
 								expect(hubStopSpy).toHaveBeenCalledTimes(1);
-								expect(SUT.connectionState.status).toBe(ConnectionStatus.connected);
+								expect(SUT.connectionState.status).toBe("connected");
 							});
 						});
 					});
@@ -137,7 +137,7 @@ describe("HubConnection Specs", () => {
 							await connected;
 							await promiseDelayResolve(50); // ensure there are no pending connects
 
-							expect(SUT.connectionState.status).toBe(ConnectionStatus.disconnected);
+							expect(SUT.connectionState.status).toBe("disconnected");
 							expect(hubStartSpy).toHaveBeenCalledTimes(1);
 						});
 					});
@@ -153,7 +153,7 @@ describe("HubConnection Specs", () => {
 
 						const state = await firstValueFrom(SUT.connectionState$.pipe(skip(1)));
 
-						expect(state.status).toBe(ConnectionStatus.connecting);
+						expect(state.status).toBe("connecting");
 						expect(state.reason).toBe("reconnecting");
 					});
 
@@ -179,7 +179,7 @@ describe("HubConnection Specs", () => {
 							await connected;
 							await promiseDelayResolve(50); // ensure there are no pending connects
 
-							expect(SUT.connectionState.status).toBe(ConnectionStatus.disconnected);
+							expect(SUT.connectionState.status).toBe("disconnected");
 							expect(hubStartSpy).toHaveBeenCalledTimes(1);
 						});
 					});
@@ -199,7 +199,7 @@ describe("HubConnection Specs", () => {
 					await SUT.disconnect();
 					hubBackend.disconnect();
 
-					expect(SUT.connectionState.status).toBe(ConnectionStatus.disconnected);
+					expect(SUT.connectionState.status).toBe("disconnected");
 				});
 			});
 
@@ -213,11 +213,11 @@ describe("HubConnection Specs", () => {
 				it("should reconnect", () => {
 					const reconnect$ = SUT.connectionState$.pipe(
 						first(),
-						tap(state => expect(state.status).toBe(ConnectionStatus.connected)),
+						tap(state => expect(state.status).toBe("connected")),
 						tap(() => hubBackend.disconnect(new Error("Disconnected by the server for auto reconnect"))),
-						switchMap(() => SUT.connectionState$.pipe(first(x => x.status === ConnectionStatus.connected))),
+						switchMap(() => SUT.connectionState$.pipe(first(x => x.status === "connected"))),
 						tap(state => {
-							expect(state.status).toBe(ConnectionStatus.connected);
+							expect(state.status).toBe("connected");
 							expect(hubStartSpy).toBeCalledTimes(1);
 							expect(hubStopSpy).not.toBeCalled();
 						}),
@@ -242,7 +242,7 @@ describe("HubConnection Specs", () => {
 						await vi.advanceTimersByTimeAsync(40);
 						expect(hubStartSpy).toHaveBeenCalledTimes(4);
 						expect(SUT.connectionState).toEqual({
-							status: ConnectionStatus.disconnected,
+							status: "disconnected",
 							reason: errorCodes.retryLimitsReached,
 						});
 					}
@@ -264,7 +264,7 @@ describe("HubConnection Specs", () => {
 						await vi.advanceTimersByTimeAsync(10);
 
 						expect(hubStartSpy).toHaveBeenCalledTimes(6);
-						expect(SUT.connectionState.status).toBe(ConnectionStatus.connected);
+						expect(SUT.connectionState.status).toBe("connected");
 					});
 
 					it("should reset maximum attempts after exceeding the recover duration", async () => {
@@ -274,7 +274,7 @@ describe("HubConnection Specs", () => {
 						await vi.advanceTimersByTimeAsync(AUTO_RECONNECT_RECOVER_INTERVAL + 10);
 
 						expect(hubStartSpy).toHaveBeenCalledTimes(5);
-						expect(SUT.connectionState.status).toBe(ConnectionStatus.connected);
+						expect(SUT.connectionState.status).toBe("connected");
 					});
 				});
 			});

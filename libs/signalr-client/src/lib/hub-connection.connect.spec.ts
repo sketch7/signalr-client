@@ -3,7 +3,7 @@ import { filter, firstValueFrom } from "rxjs";
 import type { Mock, MockInstance } from "vitest";
 
 import { HubConnection } from "./hub-connection";
-import { ConnectionStatus, DesiredConnectionStatus, errorCodes } from "./hub-connection.model";
+import { errorCodes } from "./hub-connection.model";
 import { MockSignalRHubBackend, MockSignalRHubConnectionBuilder } from "./testing";
 import { HeroHub, createSUT } from "./testing/hub-connection.util";
 
@@ -30,8 +30,8 @@ describe("HubConnection - connect promise and abort", () => {
 	});
 
 	function expectDisconnectedByUser(): void {
-		expect(SUT.desiredStatus).toBe(DesiredConnectionStatus.disconnected);
-		expect(SUT.connectionState).toEqual({ status: ConnectionStatus.disconnected });
+		expect(SUT.desiredStatus).toBe("disconnected");
+		expect(SUT.connectionState).toEqual({ status: "disconnected" });
 	}
 
 	it("should reject an already-aborted signal without connecting", async () => {
@@ -75,8 +75,8 @@ describe("HubConnection - connect promise and abort", () => {
 
 		await expect(connected).rejects.toBe(controller.signal.reason);
 		expect(start).toHaveBeenCalledOnce();
-		expect(SUT.desiredStatus).toBe(DesiredConnectionStatus.disconnected);
-		expect(SUT.connectionState.status).toBe(ConnectionStatus.disconnected);
+		expect(SUT.desiredStatus).toBe("disconnected");
+		expect(SUT.connectionState.status).toBe("disconnected");
 	});
 
 	it("should ignore an abort after connecting and release the listener", async () => {
@@ -87,8 +87,8 @@ describe("HubConnection - connect promise and abort", () => {
 		controller.abort();
 
 		expect(removeListener).toHaveBeenCalledWith("abort", expect.any(Function));
-		expect(SUT.desiredStatus).toBe(DesiredConnectionStatus.connected);
-		expect(SUT.connectionState.status).toBe(ConnectionStatus.connected);
+		expect(SUT.desiredStatus).toBe("connected");
+		expect(SUT.connectionState.status).toBe("connected");
 	});
 
 	it("should reject with a TimeoutError for AbortSignal.timeout", async () => {
@@ -132,7 +132,7 @@ describe("HubConnection - connect promise and abort", () => {
 			start.mockReturnValue(new Promise(() => undefined));
 
 			void SUT.connect({ signal: AbortSignal.timeout(1) });
-			await firstValueFrom(SUT.desiredStatus$.pipe(filter(status => status === DesiredConnectionStatus.disconnected)));
+			await firstValueFrom(SUT.desiredStatus$.pipe(filter(status => status === "disconnected")));
 
 			await expectNoUnhandledRejection();
 		});

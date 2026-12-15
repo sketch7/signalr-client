@@ -162,8 +162,8 @@ events: {
 - `connect()` marks its promise handled, so unawaited calls raise no unhandled rejection; `connectAll()` does
   the same for its `Promise.all`. Aborting `connect({ signal })` calls `disconnect()` and rejects with `signal.reason`.
 - `HubConnectionFactory.create` copies the options and defaults `transport` to WebSockets on the copy.
-- Status values are const objects with same-name union types (not enums). oxlint's `no-redeclare` needs a
-  line-level disable on the const.
+- `ConnectionStatus` and `DesiredConnectionStatus` are plain string-literal unions with no runtime value;
+  `errorCodes` stays a const object because code throws and compares its values.
 - `setData` always rebuilds the connection, even with unchanged data (a skipped case in `hub-connection.setData.spec.ts` tracks this).
 - The library logs through the `ILogger` from `options.logger` (`utils/logger.ts`, default `LogLevel.Information`),
   never `console.*` directly.

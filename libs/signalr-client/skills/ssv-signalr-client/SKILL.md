@@ -84,7 +84,7 @@ await hub.disconnect(); // on logout: cancels pending retries
 - The data function runs on every reconnect and merges over `defaultData` into the query string. Read the current token inside it; never capture a token value. Values are URL-encoded for you; don't encode them yourself.
 - `setData(fn)` rebuilds the connection and reconnects only if it was connected. Each call rebuilds, even with unchanged data.
 - `on` and `stream` wait for `connected` and resubscribe after reconnects, so subscribe any time. `send` and `invoke` call the hub at once and reject while disconnected. Await `connect()` first, or gate them on `connectionState$`.
-- Observe `connectionState$` (`status`, `reason`, `data`). `status` is a string union (`"connected"` or `ConnectionStatus.connected`). Check `reason` to narrow `data`: `"reconnecting"` carries `{ retryCount, maximumAttempts, nextRetryMs }`, `"error"` carries `{ name, message }`, and `errorCodes.retryLimitsReached` means retries are exhausted. `desiredStatus$` tells requested closes from unrequested ones.
+- Observe `connectionState$` (`status`, `reason`, `data`). `status` is a string union; compare with `"connected"` (`ConnectionStatus` is a type, not a value). Check `reason` to narrow `data`: `"reconnecting"` carries `{ retryCount, maximumAttempts, nextRetryMs }`, `"error"` carries `{ name, message }`, and `errorCodes.retryLimitsReached` means retries are exhausted. `desiredStatus$` tells requested closes from unrequested ones.
 
 ## Streams
 

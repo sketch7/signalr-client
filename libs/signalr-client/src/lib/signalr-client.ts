@@ -1,8 +1,8 @@
 export { HubConnection } from "./hub-connection";
 export { HubConnectionFactory } from "./hub-connection.factory";
 export {
-	ConnectionStatus,
-	DesiredConnectionStatus,
+	type ConnectionStatus,
+	type DesiredConnectionStatus,
 	type ConnectionState,
 	type ConnectionStateReason,
 	type HubConnectionOptions,

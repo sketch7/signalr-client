@@ -5,20 +5,9 @@ export const errorCodes = {
 } as const;
 
 /** What the app asked for: `connected` after `connect()`, `disconnected` after `disconnect()`. */
-// oxlint-disable-next-line no-redeclare -- same-name value and type, like an enum
-export const DesiredConnectionStatus = {
-	disconnected: "disconnected",
-	connected: "connected",
-} as const;
-export type DesiredConnectionStatus = (typeof DesiredConnectionStatus)[keyof typeof DesiredConnectionStatus];
+export type DesiredConnectionStatus = "disconnected" | "connected";
 
-// oxlint-disable-next-line no-redeclare -- same-name value and type, like an enum
-export const ConnectionStatus = {
-	disconnected: "disconnected",
-	connecting: "connecting",
-	connected: "connected",
-} as const;
-export type ConnectionStatus = (typeof ConnectionStatus)[keyof typeof ConnectionStatus];
+export type ConnectionStatus = "disconnected" | "connecting" | "connected";
 
 /** @internal */
 export type InternalConnectionStatus = "disconnected" | "ready" | "connected";
@@ -48,21 +37,21 @@ interface ConnectionStatusState {
 
 /** The connection closed with an error. */
 interface ConnectionErrorState {
-	status: typeof ConnectionStatus.disconnected;
+	status: "disconnected";
 	reason: "error";
 	data: { name: string; message: string };
 }
 
 /** A start or close retry is scheduled. */
 interface ConnectionReconnectingState {
-	status: typeof ConnectionStatus.connecting;
+	status: "connecting";
 	reason: "reconnecting";
 	data: { retryCount: number; maximumAttempts: number | undefined; nextRetryMs: number };
 }
 
 /** Retries ran out; they resume after `autoReconnectRecoverInterval`. */
 interface ConnectionRetryLimitsReachedState {
-	status: typeof ConnectionStatus.disconnected;
+	status: "disconnected";
 	reason: typeof errorCodes.retryLimitsReached;
 	data?: undefined;
 }

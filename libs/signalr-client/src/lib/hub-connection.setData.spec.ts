@@ -3,7 +3,6 @@ import { lastValueFrom, first, switchMap, tap, withLatestFrom } from "rxjs";
 import type { Mock, MockInstance } from "vitest";
 
 import { HubConnection } from "./hub-connection";
-import { ConnectionStatus } from "./hub-connection.model";
 import { MockSignalRHubConnectionBuilder, MockSignalRHubBackend } from "./testing";
 import { createSUT, HeroHub } from "./testing/hub-connection.util";
 
@@ -49,19 +48,19 @@ describe("HubConnection - setData Specs", () => {
 				lastValueFrom(
 					SUT.connectionState$.pipe(
 						first(),
-						tap(state => expect(state.status).toBe(ConnectionStatus.connected)),
+						tap(state => expect(state.status).toBe("connected")),
 						tap(() =>
 							SUT.setData(() => ({
 								hero: "rexxar",
 								power: "1337",
 							})),
 						),
-						switchMap(() => SUT.connectionState$.pipe(first(x => x.status === ConnectionStatus.connected))),
+						switchMap(() => SUT.connectionState$.pipe(first(x => x.status === "connected"))),
 						tap(state => {
 							expect(hubStartSpy).toBeCalledTimes(1);
 							expect(hubStopSpy).toBeCalledTimes(1);
 							expect(hubBuilderWithUrlSpy).toHaveBeenLastCalledWith("/hero?tenant=kowalski&power=1337&hero=rexxar", expect.any(Object));
-							expect(state.status).toBe(ConnectionStatus.connected);
+							expect(state.status).toBe("connected");
 						}),
 						first(),
 					),
@@ -81,7 +80,7 @@ describe("HubConnection - setData Specs", () => {
 				return lastValueFrom(
 					SUT.connectionState$.pipe(
 						first(),
-						switchMap(() => SUT.connectionState$.pipe(first(x => x.status === ConnectionStatus.connected))),
+						switchMap(() => SUT.connectionState$.pipe(first(x => x.status === "connected"))),
 					),
 				).then(() => {
 					hubStartSpy.mockClear();
@@ -93,13 +92,13 @@ describe("HubConnection - setData Specs", () => {
 				lastValueFrom(
 					SUT.connectionState$.pipe(
 						first(),
-						tap(state => expect(state.status).toBe(ConnectionStatus.connected)),
+						tap(state => expect(state.status).toBe("connected")),
 						tap(() => SUT.setData(() => ({ ...data }))),
-						switchMap(() => SUT.connectionState$.pipe(first(x => x.status === ConnectionStatus.connected))),
+						switchMap(() => SUT.connectionState$.pipe(first(x => x.status === "connected"))),
 						tap(state => {
 							expect(hubStartSpy).not.toBeCalled();
 							expect(hubStopSpy).not.toBeCalled();
-							expect(state.status).toBe(ConnectionStatus.disconnected);
+							expect(state.status).toBe("disconnected");
 						}),
 						first(),
 					),
@@ -131,7 +130,7 @@ describe("HubConnection - setData Specs", () => {
 						tap(state => {
 							expect(hubStartSpy).not.toBeCalled();
 							expect(hubStopSpy).not.toBeCalled();
-							expect(state.status).toBe(ConnectionStatus.disconnected);
+							expect(state.status).toBe("disconnected");
 						}),
 					),
 				));

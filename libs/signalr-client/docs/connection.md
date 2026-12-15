@@ -47,7 +47,7 @@ hub.connectionState$.subscribe(state => {
 });
 ```
 
-- `status`: `"disconnected"`, `"connecting"`, or `"connected"`; `hub.connectionState` reads the current value. `ConnectionStatus.connected` and the plain string are interchangeable.
+- `status`: `"disconnected"`, `"connecting"`, or `"connected"`; `hub.connectionState` reads the current value. `ConnectionStatus` is a type only; compare with the string.
 - `reason: "reconnecting"` on `connecting` carries `{ retryCount, maximumAttempts, nextRetryMs }`.
 - `reason: "error"` on `disconnected` carries `{ name, message }` of the close error.
 - `reason: errorCodes.retryLimitsReached` (`"error.retry-limits-reached"`) means retries are exhausted; it carries no data.
