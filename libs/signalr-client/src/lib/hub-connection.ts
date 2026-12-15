@@ -1,4 +1,9 @@
-import { type HubConnection as SignalRHubConnection, HubConnectionBuilder as SignalRHubConnectionBuilder } from "@microsoft/signalr";
+import {
+	type HubConnection as SignalRHubConnection,
+	HubConnectionBuilder as SignalRHubConnectionBuilder,
+	type ILogger,
+	LogLevel,
+} from "@microsoft/signalr";
 import {
 	defer,
 	from,
@@ -47,6 +52,7 @@ import type {
 	HubStreamResult,
 } from "./hub-definition";
 import { getReconnectionDelay } from "./reconnection-strategy";
+import { createLogger } from "./utils/logger";
 import { appendQueryString } from "./utils/query-string";
 import { emptyNext } from "./utils/rxjs";
 
@@ -84,6 +90,7 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 	readonly key: string;
 
 	#source: string;
+	#logger: ILogger;
 	#hubConnection!: SignalRHubConnection;
 	#stopping = false;
 	#retry: ReconnectionStrategyOptions;
@@ -103,6 +110,7 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 	constructor(connectionOption: HubConnectionOptions) {
 		this.key = connectionOption.key;
 		this.#source = `[${connectionOption.key}] HubConnection ::`;
+		this.#logger = createLogger(connectionOption.options?.logger);
 
 		this.#retry = connectionOption.options?.retry ?? {};
 		this.#reconnectOnCleanClose = connectionOption.options?.reconnectOnCleanClose ?? false;
@@ -125,14 +133,17 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 						this.#hubConnection.onclose(err => {
 							this.#internalConnStatus$.next("disconnected");
 							if (err) {
-								console.error(`${this.#source} session disconnected with errors`, { name: err.name, message: err.message });
+								this.#logger.log(
+									LogLevel.Error,
+									`${this.#source} session disconnected with errors ${JSON.stringify({ name: err.name, message: err.message })}`,
+								);
 								this.#connectionStateSubject$.next({
 									status: ConnectionStatus.disconnected,
 									reason: errorReasonName,
 									data: { name: err.name, message: err.message },
 								});
 							} else {
-								console.warn(`${this.#source} session disconnected`);
+								this.#logger.log(LogLevel.Warning, `${this.#source} session disconnected`);
 								this.#connectionStateSubject$.next(disconnectedState);
 							}
 						});
@@ -164,7 +175,7 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 	connect(data?: () => Record<string, string>): Observable<void> {
 		this.#desiredStatusSubject$.next(DesiredConnectionStatus.connected);
 		if (this.#connectionStateSubject$.value.status !== ConnectionStatus.disconnected) {
-			console.warn(`${this.#source} session already connecting/connected`);
+			this.#logger.log(LogLevel.Warning, `${this.#source} session already connecting/connected`);
 			return emptyNext();
 		}
 		if (data) {
@@ -298,7 +309,10 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 						return throwError(() => new Error(errorCodes.retryLimitsReached));
 					}
 					const nextRetryMs = getReconnectionDelay(this.#retry, retryCount);
-					console.debug(`${this.#source} connect :: retrying`, { retryCount, maximumAttempts: this.#retry.maximumAttempts, nextRetryMs });
+					this.#logger.log(
+						LogLevel.Debug,
+						`${this.#source} connect :: retrying ${JSON.stringify({ retryCount, maximumAttempts: this.#retry.maximumAttempts, nextRetryMs })}`,
+					);
 					this.#connectionStateSubject$.next({
 						status: ConnectionStatus.connecting,
 						reason: "reconnecting",
