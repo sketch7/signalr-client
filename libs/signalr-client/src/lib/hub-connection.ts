@@ -33,8 +33,19 @@ import {
 	errorCodes,
 	DesiredConnectionStatus,
 } from "./hub-connection.model";
+import type {
+	HubDef,
+	UntypedHub,
+	HubEventName,
+	HubEventResult,
+	HubMethodName,
+	HubMethodArgs,
+	HubMethodResult,
+	HubStreamName,
+	HubStreamArgs,
+	HubStreamResult,
+} from "./hub-definition";
 import { getReconnectionDelay } from "./reconnection-strategy";
-import type { Dictionary } from "./utils/dictionary";
 import { buildQueryString } from "./utils/query-string";
 import { emptyNext } from "./utils/rxjs";
 
@@ -44,7 +55,7 @@ const connectedState = Object.freeze<ConnectionState>({ status: ConnectionStatus
 const connectingState = Object.freeze<ConnectionState>({ status: ConnectionStatus.connecting });
 
 // todo: rename HubClient?
-export class HubConnection<THub> {
+export class HubConnection<THub extends HubDef = UntypedHub> {
 	get connectionState(): ConnectionState {
 		return this._connectionState$.value;
 	}
@@ -156,7 +167,7 @@ export class HubConnection<THub> {
 		[desiredDisconnected$, reconnectOnDisconnect$, connection$].forEach((x: Observable<unknown>) => x.subscribe());
 	}
 
-	connect(data?: () => Dictionary<string>): Observable<void> {
+	connect(data?: () => Record<string, string>): Observable<void> {
 		// console.warn("[connect] init", data);
 		this._desiredStatus$.next(DesiredConnectionStatus.connected);
 		if (this._connectionState$.value.status !== ConnectionStatus.disconnected) {
@@ -190,25 +201,29 @@ export class HubConnection<THub> {
 		return this.untilDisconnects$();
 	}
 
-	setData(getData: () => Dictionary<string>): void {
+	setData(getData: () => Record<string, string>): void {
 		const connection = this.hubConnectionOptions$.value;
 		connection.getData = getData;
 		this.hubConnectionOptions$.next(connection);
 	}
 
-	on<TResult>(methodName: keyof THub): Observable<TResult> {
+	/** Subscribes to an event, forwarding only its first argument; a handler without arguments emits undefined. */
+	on<TName extends HubEventName<THub>>(methodName: TName): Observable<HubEventResult<THub, TName>> {
+		type TResult = HubEventResult<THub, TName>;
 		const stream$ = new Observable<TResult>(observer => {
 			const updateEvent = (latestValue: TResult) => observer.next(latestValue);
-			this.hubConnection.on(methodName.toString(), updateEvent);
-			return () => this.hubConnection.off(methodName.toString(), updateEvent);
+			this.hubConnection.on(methodName, updateEvent);
+			return () => this.hubConnection.off(methodName, updateEvent);
 		});
 
 		return this.activateStreamWithRetry(stream$);
 	}
 
-	stream<TResult>(methodName: keyof THub, ...args: unknown[]): Observable<TResult> {
+	/** Subscribes to a server stream with its declared arguments and item type. */
+	stream<TName extends HubStreamName<THub>>(methodName: TName, ...args: HubStreamArgs<THub, TName>): Observable<HubStreamResult<THub, TName>> {
+		type TResult = HubStreamResult<THub, TName>;
 		const stream$ = new Observable<TResult>(observer => {
-			const subscription = this.hubConnection.stream<TResult>(methodName.toString(), ...args).subscribe({
+			const subscription = this.hubConnection.stream<TResult>(methodName, ...args).subscribe({
 				closed: false,
 				next: item => observer.next(item),
 				error: err => {
@@ -224,7 +239,7 @@ export class HubConnection<THub> {
 					.pipe(
 						delay(1), // workaround - when connection disconnects, stream errors fires before `signalr.onClose`
 						filter(() => this.internalConnStatus$.value === InternalConnectionStatus.connected),
-						switchMap(() => this.send("StreamUnsubscribe", methodName, ...args)),
+						switchMap(() => this.sendUntyped("StreamUnsubscribe", methodName, ...args)),
 					)
 					.subscribe();
 			};
@@ -233,12 +248,14 @@ export class HubConnection<THub> {
 		return this.activateStreamWithRetry(stream$);
 	}
 
-	send(methodName: keyof THub | "StreamUnsubscribe", ...args: unknown[]): Observable<void> {
-		return from(this.hubConnection.send(methodName.toString(), ...args));
+	/** Sends a method call without waiting for a server result. */
+	send<TName extends HubMethodName<THub>>(methodName: TName, ...args: HubMethodArgs<THub, TName>): Observable<void> {
+		return this.sendUntyped(methodName, ...args);
 	}
 
-	invoke<TResult>(methodName: keyof THub, ...args: unknown[]): Observable<TResult> {
-		return from(this.hubConnection.invoke<TResult>(methodName.toString(), ...args));
+	/** Invokes a server method and emits its awaited result. */
+	invoke<TName extends HubMethodName<THub>>(methodName: TName, ...args: HubMethodArgs<THub, TName>): Observable<HubMethodResult<THub, TName>> {
+		return from(this.hubConnection.invoke<HubMethodResult<THub, TName>>(methodName, ...args));
 	}
 
 	dispose(): void {
@@ -248,6 +265,10 @@ export class HubConnection<THub> {
 		this.internalConnStatus$.complete();
 		this._destroy$.next();
 		this._destroy$.complete();
+	}
+
+	private sendUntyped(methodName: string, ...args: unknown[]): Observable<void> {
+		return from(this.hubConnection.send(methodName, ...args));
 	}
 
 	private _disconnect(): Observable<void> {
@@ -329,7 +350,7 @@ export class HubConnection<THub> {
 		);
 	}
 
-	private mergeConnectionData(options: HubConnectionOptions): Dictionary<string> {
+	private mergeConnectionData(options: HubConnectionOptions): Record<string, string> {
 		return { ...options.defaultData?.(), ...options.getData?.() };
 	}
 

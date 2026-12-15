@@ -71,6 +71,55 @@ There are **three simple steps**:
    - Inject `HubConnectionFactory` and call method `get` by passing the `key` for a specific hub connection, this will return `HubConnection`
    - Use `HubConnection` to use enhanced signalr features
 
+### Typed hubs
+
+```ts
+interface Hero {
+  id: string;
+  name: string;
+}
+interface Entity {
+  id: string;
+}
+interface ChangeEnvelope<T> {
+  payload: T;
+}
+
+interface AppHub {
+  events: {
+    HeroChanged(event: ChangeEnvelope<Hero>): void;
+    Ready(): void;
+  } & {
+    [name: `${string}Changed`]: (event: ChangeEnvelope<Entity>) => void;
+  };
+  methods: {
+    ChangeGroups(groups: string[]): void;
+    GetHero(id: string): Promise<Hero>;
+  };
+  streams: {
+    HeroUpdates(id: string): Hero;
+  };
+}
+
+const factory = new HubConnectionFactory();
+factory.create({ key: "app", endpointUri: "/app" });
+const hub = factory.get<AppHub>("app");
+hub.connect().subscribe();
+hub.on("HeroChanged").subscribe(event => console.log(event.payload.name));
+hub.send("ChangeGroups", ["heroes"]).subscribe();
+hub.invoke("GetHero", "1").subscribe(hero => console.log(hero.name));
+hub.stream("HeroUpdates", "1").subscribe(hero => console.log(hero.name));
+const entity: string = "Property";
+hub.on(`${entity}Changed`); // inferred, no cast needed
+```
+
+- Each section is optional; calls against a missing section are type errors.
+- Use `&` when combining specific events and a template-literal index signature to avoid TypeScript's strict parameter-variance conflict. Named handlers alone need no intersection.
+- `on` forwards only the first event argument; a handler with no parameters emits `undefined` (`Observable<void>`).
+- `invoke` and `stream` unwrap promise results to the resolved result or item type.
+- Omit the hub type for `UntypedHub`: any string name, `unknown[]` arguments, and `unknown` results.
+- Version 6 removes explicit result generics from `on`, `invoke`, and `stream`; declare results in the hub contract.
+
 ### SignalR timeouts
 
 Use `configureSignalRHubConnection` to set timeouts after each underlying connection is built. Coordinate these values with the server; a server timeout should allow enough time for its keep-alive interval.
@@ -143,7 +192,7 @@ export class HeroDetailComponent implements OnInit, OnDestroy {
       .subscribe(() => console.log(`connected!!`));
 
     this.hubConnection
-      .on<Hero>("HeroChanged", "singed")
+      .on("HeroChanged")
       .pipe(takeUntil(this._destroy$))
       .subscribe(x => console.log(`hero :: singed :: update received`, x));
   }
@@ -155,7 +204,7 @@ export class HeroDetailComponent implements OnInit, OnDestroy {
 }
 
 export interface HeroHub {
-  HeroChanged: string;
+  events: { HeroChanged(hero: Hero): void };
 }
 
 export interface Hero {
@@ -192,7 +241,7 @@ const hubConnection$$ = hubConnection.connect().subscribe(() => {
   console.log(`connected!`);
 });
 
-const data$$ = hubConnection.on<string>("Send").subscribe(val => {
+const data$$ = hubConnection.on("HeroChanged").subscribe(val => {
   console.log(`send :: data received >>>`, val);
 });
 ```

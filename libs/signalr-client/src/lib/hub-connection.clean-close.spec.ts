@@ -8,7 +8,7 @@ import { MockSignalRHubConnectionBuilder } from "./testing";
 vi.mock("@microsoft/signalr");
 
 describe("HubConnection - clean close", () => {
-	let connection: HubConnection<unknown>;
+	let connection: HubConnection;
 	let builder: MockSignalRHubConnectionBuilder;
 
 	function setup(options: ConnectionOptions = {}) {
