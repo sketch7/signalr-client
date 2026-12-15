@@ -2,7 +2,7 @@ import type { Observable } from "rxjs";
 import { expectTypeOf } from "vitest";
 
 import { ConnectionStatus, DesiredConnectionStatus, HubConnection, HubConnectionFactory } from "./signalr-client";
-import type { UntypedHub } from "./signalr-client";
+import type { ConnectionState, ConnectionStateReason, UntypedHub } from "./signalr-client";
 
 interface Entity {
 	id: string;
@@ -156,6 +156,29 @@ function statusValues(connection: HubConnection) {
 	return [status, desired, unknownStatus];
 }
 
+function stateReasons(state: ConnectionState) {
+	expectTypeOf<ConnectionStateReason>().toEqualTypeOf<"error" | "reconnecting" | "error.retry-limits-reached">();
+	if (state.reason === "error") {
+		expectTypeOf(state.status).toEqualTypeOf<"disconnected">();
+		expectTypeOf(state.data).toEqualTypeOf<{ name: string; message: string }>();
+	}
+	if (state.reason === "reconnecting") {
+		expectTypeOf(state.status).toEqualTypeOf<"connecting">();
+		expectTypeOf(state.data).toEqualTypeOf<{ retryCount: number; maximumAttempts: number | undefined; nextRetryMs: number }>();
+	}
+	if (state.reason === "error.retry-limits-reached") {
+		expectTypeOf(state.data).toEqualTypeOf<undefined>();
+	}
+	if (!state.reason) {
+		expectTypeOf(state.data).toEqualTypeOf<undefined>();
+	}
+	// @ts-expect-error Reasons are a closed set.
+	const unknownReason: ConnectionStateReason = "timeout";
+	// @ts-expect-error A reconnecting state carries retry data.
+	const missingData: ConnectionState = { status: "connecting", reason: "reconnecting" };
+	return [unknownReason, missingData];
+}
+
 it("derives names, arguments and results from hub sections", () => {
 	expectTypeOf(typedCalls).toBeFunction();
 	expectTypeOf(missingSections).toBeFunction();
@@ -163,4 +186,5 @@ it("derives names, arguments and results from hub sections", () => {
 	expectTypeOf(optionalMethods).toBeFunction();
 	expectTypeOf(migrationGuards).toBeFunction();
 	expectTypeOf(statusValues).toBeFunction();
+	expectTypeOf(stateReasons).toBeFunction();
 });

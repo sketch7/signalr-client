@@ -2,7 +2,7 @@ import type { HubConnection, IHttpConnectionOptions, IHubProtocol } from "@micro
 
 export const errorCodes = {
 	retryLimitsReached: "error.retry-limits-reached",
-};
+} as const;
 
 /** What the app asked for: `connected` after `connect()`, `disconnected` after `disconnect()`. */
 // oxlint-disable-next-line no-redeclare -- same-name value and type, like an enum
@@ -23,10 +23,48 @@ export type ConnectionStatus = (typeof ConnectionStatus)[keyof typeof Connection
 /** @internal */
 export type InternalConnectionStatus = "disconnected" | "ready" | "connected";
 
-export interface ConnectionState {
+/**
+ * Connection status with an optional reason; narrow `data` by checking `reason`.
+ *
+ * @example
+ * ```ts
+ * hub.connectionState$.subscribe(state => {
+ *   if (state.reason === "reconnecting") {
+ *     console.log(state.data.retryCount, state.data.nextRetryMs);
+ *   }
+ * });
+ * ```
+ */
+export type ConnectionState = ConnectionStatusState | ConnectionErrorState | ConnectionReconnectingState | ConnectionRetryLimitsReachedState;
+
+/** Reasons a `ConnectionState` can carry. */
+export type ConnectionStateReason = NonNullable<ConnectionState["reason"]>;
+
+interface ConnectionStatusState {
 	status: ConnectionStatus;
-	reason?: string;
-	data?: unknown;
+	reason?: undefined;
+	data?: undefined;
+}
+
+/** The connection closed with an error. */
+interface ConnectionErrorState {
+	status: typeof ConnectionStatus.disconnected;
+	reason: "error";
+	data: { name: string; message: string };
+}
+
+/** A start or close retry is scheduled. */
+interface ConnectionReconnectingState {
+	status: typeof ConnectionStatus.connecting;
+	reason: "reconnecting";
+	data: { retryCount: number; maximumAttempts: number | undefined; nextRetryMs: number };
+}
+
+/** Retries ran out; they resume after `autoReconnectRecoverInterval`. */
+interface ConnectionRetryLimitsReachedState {
+	status: typeof ConnectionStatus.disconnected;
+	reason: typeof errorCodes.retryLimitsReached;
+	data?: undefined;
 }
 
 export interface HubConnectionOptions {

@@ -4,6 +4,7 @@ export {
 	ConnectionStatus,
 	DesiredConnectionStatus,
 	type ConnectionState,
+	type ConnectionStateReason,
 	type HubConnectionOptions,
 	type ConnectionOptions,
 	type ReconnectionStrategyOptions,
