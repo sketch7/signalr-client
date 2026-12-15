@@ -205,7 +205,7 @@ describe("HubConnection Specs", () => {
 
 			describe("when disconnects from server", () => {
 				beforeEach(() => {
-					// todo: check if redundant
+					// Spy after connecting, so only reconnect calls count.
 					hubStartSpy = vi.spyOn(hubBackend.connection, "start");
 					hubStopSpy = vi.spyOn(hubBackend.connection, "stop");
 				});

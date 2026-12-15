@@ -33,7 +33,6 @@ import {
 
 import {
 	type ConnectionState,
-	type ConnectionStatus,
 	type ConnectOptions,
 	type HubConnectionOptions,
 	type ReconnectionStrategyOptions,
@@ -85,7 +84,7 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 
 	/** Gets the SignalR connection ID, or undefined when no ID is available. */
 	get connectionId(): string | undefined {
-		return this.#hubConnection?.connectionId ?? undefined;
+		return this.#hubConnection.connectionId ?? undefined;
 	}
 
 	/** Gets the key for the hub client. */
@@ -120,16 +119,16 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 
 		this.#retry = connectionOption.options?.retry ?? {};
 		this.#reconnectOnCleanClose = connectionOption.options?.reconnectOnCleanClose ?? false;
-		this.#hubConnectionOptions$ = new BehaviorSubject<HubConnectionOptions>(connectionOption);
+		this.#hubConnectionOptions$ = new BehaviorSubject<HubConnectionOptions>({ ...connectionOption });
 
 		const connection$ = this.#hubConnectionOptions$.pipe(
-			map(connectionOpts => [connectionOpts, this.#internalConnStatus$.value] as [HubConnectionOptions, InternalConnectionStatus]),
+			map(connectionOpts => [connectionOpts, this.#internalConnStatus$.value] as const),
 			switchMap(([connectionOpts, prevConnectionStatus]) => {
 				const stopped = this.#disconnectNative();
 				return (stopped ? from(stopped) : emptyNext()).pipe(
 					map(() => appendQueryString(connectionOpts.endpointUri, this.#mergeConnectionData(connectionOpts))),
 					tap(url => {
-						this.#connectionBuilder.withUrl(url, connectionOpts.options!);
+						this.#connectionBuilder.withUrl(url, connectionOpts.options ?? {});
 
 						if (connectionOpts.protocol) {
 							this.#connectionBuilder = this.#connectionBuilder.withHubProtocol(connectionOpts.protocol);
@@ -209,7 +208,7 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 		return new Promise<void>((resolve, reject) => {
 			const onAbort = () => {
 				subscription.unsubscribe();
-				reject(signal!.reason);
+				reject(signal?.reason);
 				// Reject before disconnecting, so the cancelled connect cannot resolve first.
 				void this.disconnect();
 			};
@@ -238,7 +237,7 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 	#connect$(data?: () => Record<string, string>): Observable<void> {
 		this.#desiredStatusSubject$.next("connected");
 		if (this.#connectionStateSubject$.value.status !== "disconnected") {
-			this.#logger.log(LogLevel.Warning, `${this.#source} session already connecting/connected`);
+			this.#logger.log(LogLevel.Debug, `${this.#source} session already connecting/connected`);
 			return emptyNext();
 		}
 		if (data) {
@@ -261,9 +260,7 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 	}
 
 	setData(getData: () => Record<string, string>): void {
-		const connection = this.#hubConnectionOptions$.value;
-		connection.getData = getData;
-		this.#hubConnectionOptions$.next(connection);
+		this.#hubConnectionOptions$.next({ ...this.#hubConnectionOptions$.value, getData });
 	}
 
 	/** Subscribes to an event, forwarding only its first argument; a handler without arguments emits undefined. */
@@ -302,6 +299,10 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 						// Only the connection that opened the stream knows it.
 						filter(() => hubConnection === this.#hubConnection && this.#internalConnStatus$.value === "connected"),
 						switchMap(() => hubConnection.send("StreamUnsubscribe", methodName, ...args)),
+						catchError(error => {
+							this.#logger.log(LogLevel.Debug, `${this.#source} StreamUnsubscribe failed ${String(error)}`);
+							return EMPTY;
+						}),
 					)
 					.subscribe();
 			};

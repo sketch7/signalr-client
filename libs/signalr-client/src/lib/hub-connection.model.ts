@@ -60,7 +60,6 @@ export interface HubConnectionOptions {
 	key: string;
 	endpointUri: string;
 	options?: ConnectionOptions;
-	// todo: rename to getDefaultData or defaultDataFactory () => Record<string, string> | Promise<Record<string, string>>
 	defaultData?: () => Record<string, string>;
 	/** @internal */
 	getData?: () => Record<string, string>;
@@ -74,7 +73,7 @@ export interface HubConnectionOptions {
 
 /** Options for `HubConnection.connect`. */
 export interface ConnectOptions {
-	/** Sets the query-string data for this and later connections, like `setData`. */
+	/** Sets the query-string data for this and later connections, like `setData`; ignored when already connecting or connected. */
 	data?: () => Record<string, string>;
 	/** Cancels the connect: aborting acts like `disconnect()` and rejects with `signal.reason`. */
 	signal?: AbortSignal;
