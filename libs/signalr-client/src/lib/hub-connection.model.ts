@@ -2,36 +2,64 @@ import type { HubConnection, IHttpConnectionOptions, IHubProtocol } from "@micro
 
 export const errorCodes = {
 	retryLimitsReached: "error.retry-limits-reached",
-};
+} as const;
 
-export enum DesiredConnectionStatus {
-	disconnected = "disconnected",
-	connected = "connected",
-}
+/** What the app asked for: `connected` after `connect()`, `disconnected` after `disconnect()`. */
+export type DesiredConnectionStatus = "disconnected" | "connected";
 
-export enum ConnectionStatus {
-	disconnected = "disconnected",
-	connecting = "connecting",
-	connected = "connected",
-}
+export type ConnectionStatus = "disconnected" | "connecting" | "connected";
 
-export enum InternalConnectionStatus {
-	disconnected = "disconnected",
-	ready = "ready",
-	connected = "connected",
-}
+/** @internal */
+export type InternalConnectionStatus = "disconnected" | "ready" | "connected";
 
-export interface ConnectionState {
+/**
+ * Connection status with an optional reason; narrow `data` by checking `reason`.
+ *
+ * @example
+ * ```ts
+ * hub.connectionState$.subscribe(state => {
+ *   if (state.reason === "reconnecting") {
+ *     console.log(state.data.retryCount, state.data.nextRetryMs);
+ *   }
+ * });
+ * ```
+ */
+export type ConnectionState = ConnectionStatusState | ConnectionErrorState | ConnectionReconnectingState | ConnectionRetryLimitsReachedState;
+
+/** Reasons a `ConnectionState` can carry. */
+export type ConnectionStateReason = NonNullable<ConnectionState["reason"]>;
+
+interface ConnectionStatusState {
 	status: ConnectionStatus;
-	reason?: string;
-	data?: unknown;
+	reason?: undefined;
+	data?: undefined;
+}
+
+/** The connection closed with an error. */
+interface ConnectionErrorState {
+	status: "disconnected";
+	reason: "error";
+	data: { name: string; message: string };
+}
+
+/** A start or close retry is scheduled. */
+interface ConnectionReconnectingState {
+	status: "connecting";
+	reason: "reconnecting";
+	data: { retryCount: number; maximumAttempts: number | undefined; nextRetryMs: number };
+}
+
+/** Retries ran out; they resume after `autoReconnectRecoverInterval`. */
+interface ConnectionRetryLimitsReachedState {
+	status: "disconnected";
+	reason: typeof errorCodes.retryLimitsReached;
+	data?: undefined;
 }
 
 export interface HubConnectionOptions {
 	key: string;
 	endpointUri: string;
 	options?: ConnectionOptions;
-	// todo: rename to getDefaultData or defaultDataFactory () => Record<string, string> | Promise<Record<string, string>>
 	defaultData?: () => Record<string, string>;
 	/** @internal */
 	getData?: () => Record<string, string>;
@@ -41,6 +69,14 @@ export interface HubConnectionOptions {
 	 * `serverTimeoutInMilliseconds`, `keepAliveIntervalInMilliseconds` etc...
 	 */
 	configureSignalRHubConnection?: (hubConnection: HubConnection) => void;
+}
+
+/** Options for `HubConnection.connect`. */
+export interface ConnectOptions {
+	/** Sets the query-string data for this and later connections, like `setData`; ignored when already connecting or connected. */
+	data?: () => Record<string, string>;
+	/** Cancels the connect: aborting acts like `disconnect()` and rejects with `signal.reason`. */
+	signal?: AbortSignal;
 }
 
 export interface ConnectionOptions extends IHttpConnectionOptions {

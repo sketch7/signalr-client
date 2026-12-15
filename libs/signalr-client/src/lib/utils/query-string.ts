@@ -1,12 +1,8 @@
-export function buildQueryString(data: Record<string, string> | undefined): string {
-	let queryString = "";
-	if (!data) {
-		return queryString;
+/** Appends encoded query-string data to a URI, after any query string it already has. */
+export function appendQueryString(uri: string, data: Record<string, string> | undefined): string {
+	const query = new URLSearchParams(data).toString();
+	if (!query) {
+		return uri;
 	}
-	// oxlint-disable-next-line guard-for-in
-	for (const key in data) {
-		queryString += queryString === "" ? "?" : "&";
-		queryString += `${key}=${data[key]}`;
-	}
-	return queryString;
+	return `${uri}${uri.includes("?") ? "&" : "?"}${query}`;
 }

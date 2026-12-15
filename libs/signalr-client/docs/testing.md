@@ -3,8 +3,8 @@
 ```ts
 const connection = {
   connectionState$: NEVER,
-  connect: vi.fn((_getData?: () => Record<string, string>) => of(undefined)),
-  disconnect: vi.fn(() => of(undefined)),
+  connect: vi.fn((_options?: ConnectOptions) => Promise.resolve()),
+  disconnect: vi.fn(() => Promise.resolve()),
   on: vi.fn(() => of({ id: "1", name: "Rexxar" })),
 };
 const factory = { create: vi.fn(), get: () => connection };
@@ -23,7 +23,7 @@ Stub only the members the code under test calls. Assert on what it passed in:
 
 ```ts
 expect(factory.create.mock.lastCall![0].options.reconnectOnCleanClose).toBe(true);
-expect(connection.connect.mock.lastCall![0]!().token).toBe("token-1"); // data runs per attempt
+expect(connection.connect.mock.lastCall![0]!.data!().tenant).toBe("acme"); // data runs per attempt
 ```
 
 ## Spy on the native connection
@@ -48,7 +48,7 @@ const hub = new HubConnection<HeroHub>({
     vi.spyOn(native, "invoke").mockResolvedValue({ id: "1", name: "Rexxar" });
   },
 });
-await lastValueFrom(hub.connect());
+await hub.connect();
 
 const next = vi.fn();
 hub.on("HeroChanged").subscribe(next);

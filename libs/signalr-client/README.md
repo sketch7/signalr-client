@@ -19,7 +19,7 @@ const factory = new HubConnectionFactory();
 factory.create({ key: "hero", endpointUri: "/hero" });
 
 const hub = factory.get<HeroHub>("hero");
-hub.connect().subscribe();
+await hub.connect();
 hub.on("HeroChanged").subscribe(hero => console.log(hero.name));
 ```
 
@@ -54,24 +54,26 @@ interface HeroHub {
   streams: { HeroUpdates(id: string): Hero };
 }
 
-hub.send("ChangeGroups", ["heroes"]).subscribe(); // Observable<void>
-hub.invoke("GetHero", "1").subscribe(hero => hero.name); // Observable<Hero>
+await hub.send("ChangeGroups", ["heroes"]); // Promise<void>; sent at call time
+const hero = await hub.invoke("GetHero", "1"); // Promise<Hero>
 ```
 
 See [typed hubs](./docs/typed-hubs.md) for sections, index-signature events, and type rules.
 
 ## Connection lifecycle
 
-- Use when: you need to connect, disconnect, observe state, or send query-string data such as tokens.
+- Use when: you need to connect, disconnect, observe state, or send query-string data such as a tenant.
 - Avoid when: you only need to listen; `on` and `stream` wait for a connection on their own.
 
 ```ts
-hub.connect(() => ({ token: getAccessToken() })).subscribe();
+await hub.connect({ data: () => ({ tenant: getTenant() }), signal: AbortSignal.timeout(10_000) });
 hub.connectionState$.subscribe(state => console.log(state.status));
-hub.disconnect().subscribe();
+await hub.disconnect();
 ```
 
-See [connection](./docs/connection.md) for state, data, timeouts, and reconnection.
+`connect`, `disconnect`, `send`, and `invoke` return promises; `on`, `stream`, and the state streams are Observables.
+
+See [connection](./docs/connection.md) for state, data, tokens (`accessTokenFactory`), timeouts, and reconnection.
 
 ## Streams
 
@@ -108,5 +110,6 @@ The package ships the `ssv-signalr-client` skill. Link it into your agents on ev
 
 ## Links
 
-- [Changelog](https://github.com/sketch7/signalr-client/blob/main/CHANGELOG.md)
+- [Migrate to v6](https://github.com/sketch7/signalr-client/blob/main/libs/signalr-client/docs/migration-v6.md)
+- [Releases](https://github.com/sketch7/signalr-client/releases)
 - [Orleans Heroes](https://github.com/sketch7/orleans-heroes): a sample Angular client with a Microsoft Orleans server

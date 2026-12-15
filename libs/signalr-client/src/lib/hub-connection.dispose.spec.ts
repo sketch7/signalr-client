@@ -1,5 +1,4 @@
 import * as signalr from "@microsoft/signalr";
-import { lastValueFrom } from "rxjs";
 import type { Mock, MockInstance } from "vitest";
 
 import { HubConnection } from "./hub-connection";
@@ -27,7 +26,7 @@ describe("HubConnection - dispose Specs", () => {
 			SUT = createSUT();
 			hubBackend = mockConnBuilder.getBackend();
 			hubStopSpy = vi.spyOn(hubBackend.connection, "stop");
-			return lastValueFrom(SUT.connect());
+			return SUT.connect();
 		});
 
 		it("should close connection", () => {
@@ -51,6 +50,14 @@ describe("HubConnection - dispose Specs", () => {
 			SUT.dispose();
 			expect(hubStopSpy).not.toBeCalled();
 			expect(connStateComplete).toBeCalledTimes(1);
+		});
+
+		it("should reject connect after dispose without changing the desired status", async () => {
+			SUT.dispose();
+
+			await expect(SUT.connect()).rejects.toThrow("connection is disposed");
+			expect(SUT.desiredStatus).toBe("disconnected");
+			expect(SUT.connectionState).toEqual({ status: "disconnected" });
 		});
 	});
 });

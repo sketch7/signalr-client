@@ -1,5 +1,4 @@
 import type { HubConnection as NativeHubConnection } from "@microsoft/signalr";
-import { lastValueFrom } from "rxjs";
 import type { MockInstance } from "vitest";
 
 import { HubConnection } from "./hub-connection";
@@ -42,7 +41,7 @@ describe("HubConnection - typed hubs", () => {
 				});
 			},
 		});
-		await lastValueFrom(connection.connect());
+		await connection.connect();
 	});
 
 	afterEach(() => {
@@ -69,13 +68,17 @@ describe("HubConnection - typed hubs", () => {
 		subscription.unsubscribe();
 	});
 
-	it("passes method arguments to SignalR and emits the resolved invocation result", async () => {
+	it("passes method arguments to SignalR at call time and resolves the invocation result", async () => {
 		const hero = { id: "1", name: "hero" };
 		const invoke = vi.spyOn(native, "invoke").mockResolvedValue(hero);
 		const send = vi.spyOn(native, "send").mockResolvedValue();
-		expect(await lastValueFrom(connection.invoke("GetHero", "1"))).toBe(hero);
+
+		const invoked = connection.invoke("GetHero", "1");
+		const sent = connection.send("ChangeGroups", ["heroes"]);
+
 		expect(invoke).toHaveBeenCalledExactlyOnceWith("GetHero", "1");
-		await lastValueFrom(connection.send("ChangeGroups", ["heroes"]));
 		expect(send).toHaveBeenCalledExactlyOnceWith("ChangeGroups", ["heroes"]);
+		expect(await invoked).toBe(hero);
+		await expect(sent).resolves.toBeUndefined();
 	});
 });

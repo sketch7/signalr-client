@@ -9,5 +9,6 @@
 
 ## Links
 
-- [Changelog](./CHANGELOG.md)
+- [Migrate to v6](./libs/signalr-client/docs/migration-v6.md)
+- [Releases](https://github.com/sketch7/signalr-client/releases)
 - [Agent and contributor guide](./AGENTS.md)
