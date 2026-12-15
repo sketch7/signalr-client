@@ -11,7 +11,7 @@
       "cache": true
     },
     "lint": {
-      "inputs": ["default", "{workspaceRoot}/oxlint.config.ts"],
+      "inputs": ["default", "{workspaceRoot}/oxlint.config.ts", "{workspaceRoot}/tsconfig.json"],
       "cache": true
     },
     "nx-release-publish": {
@@ -30,7 +30,7 @@
   "useInferencePlugins": false,
   "defaultBase": "main",
   "release": {
-    "projects": ["signalr-client"],
+    "projects": ["libs/*"],
     "version": {
       "preserveLocalDependencyProtocols": false,
       "versionActionsOptions": {

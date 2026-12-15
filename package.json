@@ -1,5 +1,5 @@
 {
-  "name": "@ssv/signalr-client",
+  "name": "@ssv/signalr-client-workspace",
   "devEngines": {
     "runtime": {
       "name": "node",
@@ -11,45 +11,18 @@
   },
   "version": "6.0.0",
   "versionSuffix": "",
-  "description": "SignalR client library built on top of @microsoft/signalr. This gives you more features and easier to use.",
-  "homepage": "https://github.com/sketch7/signalr-client",
-  "keywords": [
-    "sketch7",
-    "signalr",
-    "signalr-client",
-    "realtime",
-    "push",
-    "ws",
-    "websockets",
-    "streams",
-    "rxjs",
-    "real-time",
-    "angular",
-    "aurelia",
-    "vue",
-    "react"
-  ],
   "scripts": {
-    "start": "tsdown --watch",
-    "build": "nx build",
-    "lint": "nx lint",
-    "test": "nx test",
-    "tdd": "vitest --ui",
+    "start": "cd libs/signalr-client && tsdown --watch",
+    "build": "nx run-many -t build",
+    "lint": "nx run-many -t lint",
+    "test": "nx run-many -t test",
+    "tdd": "vitest --root libs/signalr-client --ui",
     "release": "nx release publish",
     "fmt": "oxfmt --write .",
-    "fmt:check": "oxfmt --check ."
+    "fmt:check": "oxfmt --check .",
+    "pre-release-build": "nx release version $VERSION"
   },
-  "author": "Stephen Lautier <stephen.lautier@outlook.com>, Clayton Lautier <clayton.lautier@outlook.com>",
   "license": "MIT",
-  "private": false,
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/sketch7/signalr-client.git"
-  },
-  "peerDependencies": {
-    "@microsoft/signalr": ">=8.0.0",
-    "rxjs": ">=7.8.0"
-  },
   "devDependencies": {
     "@arethetypeswrong/core": "^0.18.5",
     "@microsoft/signalr": ">=11.0.0",
@@ -72,26 +45,5 @@
   },
   "packageManager": "pnpm@12.29.0",
   "type": "module",
-  "sideEffects": false,
-  "files": [
-    "dist"
-  ],
-  "exports": {
-    ".": {
-      "@ssv/source": "./src/index.ts",
-      "default": "./dist/index.js"
-    },
-    "./testing": {
-      "@ssv/source": "./src/lib/testing/index.ts",
-      "default": "./dist/testing.js"
-    },
-    "./package.json": "./package.json"
-  },
-  "publishConfig": {
-    "exports": {
-      ".": "./dist/index.js",
-      "./testing": "./dist/testing.js",
-      "./package.json": "./package.json"
-    }
-  }
+  "private": true
 }

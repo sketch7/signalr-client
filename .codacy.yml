@@ -1,0 +1,6 @@
+---
+engines:
+  # Oxfmt owns Markdown formatting; Codacy's defaults conflict with its output.
+  markdownlint:
+    exclude_paths:
+      - "**/*.md"

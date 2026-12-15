@@ -1,3 +1,6 @@
+packages:
+  - "libs/*"
+
 strictPeerDependencies: false
 autoInstallPeers: true
 shamefullyHoist: true

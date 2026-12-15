@@ -240,6 +240,15 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.2(@types/node@26.6.12)(yaml@2.9.0))
 
+  libs/signalr-client:
+    dependencies:
+      '@microsoft/signalr':
+        specifier: '>=8.0.0'
+        version: 11.0.0
+      rxjs:
+        specifier: '>=7.8.0'
+        version: 7.8.2
+
 packages:
 
   '@andrewbranch/untar.js@1.0.4':
