@@ -1,7 +1,5 @@
 import type { HubConnection, IHttpConnectionOptions, IHubProtocol } from "@microsoft/signalr";
 
-import type { Dictionary } from "./utils/dictionary";
-
 export const errorCodes = {
 	retryLimitsReached: "error.retry-limits-reached",
 };
@@ -33,10 +31,10 @@ export interface HubConnectionOptions {
 	key: string;
 	endpointUri: string;
 	options?: ConnectionOptions;
-	// todo: rename to getDefaultData or defaultDataFactory () => Dictionary<string> | Promise<Dictionary<string>>
-	defaultData?: () => Dictionary<string>;
+	// todo: rename to getDefaultData or defaultDataFactory () => Record<string, string> | Promise<Record<string, string>>
+	defaultData?: () => Record<string, string>;
 	/** @internal */
-	getData?: () => Dictionary<string>;
+	getData?: () => Record<string, string>;
 	protocol?: IHubProtocol;
 	/**
 	 * Configures the SignalR Hub connection after it has been built (raw) in order to access/configure

@@ -46,7 +46,6 @@ import type {
 	HubStreamResult,
 } from "./hub-definition";
 import { getReconnectionDelay } from "./reconnection-strategy";
-import type { Dictionary } from "./utils/dictionary";
 import { buildQueryString } from "./utils/query-string";
 import { emptyNext } from "./utils/rxjs";
 
@@ -168,7 +167,7 @@ export class HubConnection<THub extends HubDefinition = UntypedHub> {
 		[desiredDisconnected$, reconnectOnDisconnect$, connection$].forEach((x: Observable<unknown>) => x.subscribe());
 	}
 
-	connect(data?: () => Dictionary<string>): Observable<void> {
+	connect(data?: () => Record<string, string>): Observable<void> {
 		// console.warn("[connect] init", data);
 		this._desiredStatus$.next(DesiredConnectionStatus.connected);
 		if (this._connectionState$.value.status !== ConnectionStatus.disconnected) {
@@ -202,7 +201,7 @@ export class HubConnection<THub extends HubDefinition = UntypedHub> {
 		return this.untilDisconnects$();
 	}
 
-	setData(getData: () => Dictionary<string>): void {
+	setData(getData: () => Record<string, string>): void {
 		const connection = this.hubConnectionOptions$.value;
 		connection.getData = getData;
 		this.hubConnectionOptions$.next(connection);
@@ -351,7 +350,7 @@ export class HubConnection<THub extends HubDefinition = UntypedHub> {
 		);
 	}
 
-	private mergeConnectionData(options: HubConnectionOptions): Dictionary<string> {
+	private mergeConnectionData(options: HubConnectionOptions): Record<string, string> {
 		return { ...options.defaultData?.(), ...options.getData?.() };
 	}
 

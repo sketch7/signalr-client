@@ -39,13 +39,13 @@ _Return_ `HubConnectionFactory`
 
 #### HubConnectionOptions
 
-| Name        | Type                       | Default | Required | Description                                                                                                             |
-| ----------- | -------------------------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------- |
-| key         | `string`                   | -       | yes      | Friendly name.                                                                                                          |
-| endpointUri | `string`                   | -       | yes      | Hub endpoint uri which is mapped with signalr hub. eg: `/userNotifications`.                                            |
-| options     | `ConnectionOptions`        | -       | no       | SignalR connection options.                                                                                             |
-| defaultData | `() => Dictionary<string>` | -       | no       | key value pair to be sent as query string to the server. This can be extended or overridden from `connect` or `setData` |
-| protocol    | `IHubProtocol`             | -       | no       | Signalr connection protocol.                                                                                            |
+| Name        | Type                           | Default | Required | Description                                                                                                             |
+| ----------- | ------------------------------ | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------- |
+| key         | `string`                       | -       | yes      | Friendly name.                                                                                                          |
+| endpointUri | `string`                       | -       | yes      | Hub endpoint uri which is mapped with signalr hub. eg: `/userNotifications`.                                            |
+| options     | `ConnectionOptions`            | -       | no       | SignalR connection options.                                                                                             |
+| defaultData | `() => Record<string, string>` | -       | no       | key value pair to be sent as query string to the server. This can be extended or overridden from `connect` or `setData` |
+| protocol    | `IHubProtocol`                 | -       | no       | Signalr connection protocol.                                                                                            |
 
 #### ConnectionOptions
 
@@ -189,9 +189,9 @@ _notes_
 
 - The `data` function will be triggered on every reconnect. This will allow any data which is stale (example: auth token) will be refreshed.
 
-| Parameters | Type                        | Default | Required | Description                                                                                           |
-| ---------- | --------------------------- | ------- | -------- | ----------------------------------------------------------------------------------------------------- |
-| data       | `() => Dictionary<string> ` | -       | -        | key value pair which will be sent as query string. This can will extend or override the `defaultData` |
+| Parameters | Type                            | Default | Required | Description                                                                                           |
+| ---------- | ------------------------------- | ------- | -------- | ----------------------------------------------------------------------------------------------------- |
+| data       | `() => Record<string, string> ` | -       | -        | key value pair which will be sent as query string. This can will extend or override the `defaultData` |
 
 _Return_ `Observable<void>`
 
@@ -205,9 +205,9 @@ _notes_
 - If before calling this method the connection was disconnected, this will only set the data.
 - The `data` function will be triggered on every reconnect. This will allow any data which is stale (example: auth token) will be refreshed.
 
-| Parameters | Type                        | Default | Required | Description                                                                                           |
-| ---------- | --------------------------- | ------- | -------- | ----------------------------------------------------------------------------------------------------- |
-| data       | `() => Dictionary<string> ` | -       | -        | key value pair which will be sent as query string. This can will extend or override the `defaultData` |
+| Parameters | Type                            | Default | Required | Description                                                                                           |
+| ---------- | ------------------------------- | ------- | -------- | ----------------------------------------------------------------------------------------------------- |
+| data       | `() => Record<string, string> ` | -       | -        | key value pair which will be sent as query string. This can will extend or override the `defaultData` |
 
 _Return_ `void`
 

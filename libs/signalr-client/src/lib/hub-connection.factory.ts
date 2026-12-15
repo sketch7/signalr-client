@@ -3,12 +3,11 @@ import { HttpTransportType } from "@microsoft/signalr";
 import { HubConnection } from "./hub-connection";
 import type { HubConnectionOptions } from "./hub-connection.model";
 import type { HubDefinition, UntypedHub } from "./hub-definition";
-import type { Dictionary } from "./utils/dictionary";
 
 export class HubConnectionFactory {
 	private source = "HubConnectionFactory ::";
 	// Store connections without an application contract; get() binds the caller's hub definition.
-	private hubConnections: Dictionary<HubConnection<HubDefinition>> = {};
+	private hubConnections: Record<string, HubConnection<HubDefinition>> = {};
 
 	create(...connectionOptions: HubConnectionOptions[]): this {
 		for (const connectionOption of connectionOptions) {
