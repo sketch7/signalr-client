@@ -7,7 +7,7 @@ description: "Use when consuming @ssv/signalr-client in an app: registering hubs
 
 RxJS wrapper around `@microsoft/signalr`. The library owns connection state, query-string data, and reconnection; apps declare a hub contract, consume events and streams as Observables, and await one-shot calls (`connect`, `disconnect`, `send`, `invoke`) as promises. ESM-only, version 6+, peers `@microsoft/signalr >=8.0.0` and `rxjs >=7.8.0`.
 
-Full docs live in `sketch7/signalr-client` under `libs/signalr-client/README.md` and `libs/signalr-client/docs/`.
+Full docs live in `sketch7/signalr-client` under `libs/signalr-client/README.md` and `libs/signalr-client/docs/`. Upgrading from v5: `libs/signalr-client/docs/migration-v6.md`; release notes are on GitHub releases.
 
 ## Register connections
 
@@ -21,7 +21,7 @@ factory.create({
   key: "app",
   endpointUri: config.getRealtimeUrl(),
   defaultData: () => ({ locale: localization.locale() }),
-  options: { reconnectOnCleanClose: true },
+  options: { reconnectOnCleanClose: true, accessTokenFactory: () => auth.getToken() },
 });
 
 const hub = factory.get<AppHub>("app"); // throws for an unknown key
@@ -31,7 +31,7 @@ const hub = factory.get<AppHub>("app"); // throws for an unknown key
 - `factory.remove(key)` disposes the connection. A disposed connection never reconnects.
 - Without `options.transport`, the factory uses WebSockets (no negotiate fallback). It copies the options; your object is not changed.
 - `factory.connectAll()` connects every hub and rejects with the first failure; `disconnectAll()` disconnects them. Both return promises; an unawaited `connectAll()` raises no unhandled rejection.
-- Library logs go through `options.logger` (an `ILogger` or a `LogLevel`), the same option SignalR reads. The default is `LogLevel.Information`, so retry logs (`Debug`) are hidden.
+- Library and SignalR logs go through `options.logger` (an `ILogger` or a `LogLevel`). The default is `LogLevel.Information`: SignalR's Information logs (such as `Using HubProtocol 'json'.`) show and retry logs (`Debug`) are hidden. Use `LogLevel.Warning` to quieten them.
 
 ## Declare the hub contract
 
@@ -63,7 +63,7 @@ interface AppHub {
 ## Connect, listen, call
 
 ```ts
-await hub.connect({ data: () => ({ token: authTokenProvider.get() ?? "" }) });
+await hub.connect({ data: () => ({ tenant: getTenant() }) });
 
 hub
   .on("HeroChanged")
@@ -79,9 +79,10 @@ await hub.disconnect(); // on logout: cancels pending retries
 
 - `connect()` starts at once. It resolves once connected (at once if already connected, after the in-flight attempt if one is running). Only `disconnect()` closes the hub.
 - With `retry.maximumAttempts` set, `connect()` rejects with `Error("error.retry-limits-reached")` once start retries run out. Await it and handle the rejection where the caller must know; an unawaited call never raises an unhandled rejection.
-- `connect({ signal })` takes an `AbortSignal`: aborting before it settles acts like `disconnect()` and rejects with `signal.reason` (`AbortSignal.timeout(ms)` gives a `TimeoutError`). A `disconnect()` during a connect resolves the connect without connecting.
+- `connect({ signal })` takes an `AbortSignal`: aborting before it settles acts like `disconnect()` and rejects with `signal.reason` (`AbortSignal.timeout(ms)` gives a `TimeoutError`). The hub is shared, so one caller's abort disconnects it for every caller. A `disconnect()` during a connect resolves the connect without connecting.
+- `connect()` after `dispose()` rejects.
 - In RxJS pipelines, `switchMap`/`concatMap` take the promises directly; where an Observable is required, use `defer(() => hub.connect({ data }))`, e.g. a `StoreHubClient.connect$()` implementation.
-- The data function runs on every reconnect and merges over `defaultData` into the query string. Read the current token inside it; never capture a token value. Values are URL-encoded for you; don't encode them yourself.
+- The data function runs on every reconnect and merges over `defaultData` into the query string. Use it for non-secret values and read them inside it; pass tokens with `options.accessTokenFactory`. Values are URL-encoded for you; don't encode them yourself. `data` is ignored when the hub is already connecting or connected; use `setData`.
 - `setData(fn)` rebuilds the connection and reconnects only if it was connected. Each call rebuilds, even with unchanged data.
 - `on` and `stream` wait for `connected` and resubscribe after reconnects, so subscribe any time. `send` and `invoke` call the hub at once and reject while disconnected. Await `connect()` first, or gate them on `connectionState$`.
 - Observe `connectionState$` (`status`, `reason`, `data`). `status` is a string union; compare with `"connected"` (`ConnectionStatus` is a type, not a value). Check `reason` to narrow `data`: `"reconnecting"` carries `{ retryCount, maximumAttempts, nextRetryMs }`, `"error"` carries `{ name, message }`, and `errorCodes.retryLimitsReached` means retries are exhausted. `desiredStatus$` tells requested closes from unrequested ones.
@@ -134,7 +135,7 @@ TestBed.configureTestingModule({
 });
 
 expect(hubFactory.create.mock.lastCall![0].options.reconnectOnCleanClose).toBe(true);
-expect(connection.connect.mock.lastCall![0]!.data!().token).toBe("token-1"); // data runs per attempt
+expect(connection.connect.mock.lastCall![0]!.data!().tenant).toBe("acme"); // data runs per attempt
 ```
 
 To test a real `HubConnection` you construct yourself, spy on the native connection through `configureSignalRHubConnection`. This covers events, `send`, `invoke`, and `stream`:
@@ -183,7 +184,7 @@ See `arcane-ngx-workspace-linking` for the full Arcane linking setup.
 - Passing the data factory positionally (`connect(() => data)`); v6 takes `connect({ data })`.
 - Declaring the v5 flat contract (`interface AppHub { HeroChanged: string }`) or passing `on<T>()` result generics; migrate to `events`/`methods`/`streams`.
 - Mixing named events and a template-literal index signature in one object type (TS2411).
-- Capturing a token in `defaultData`/`connect` data instead of reading it on each call.
+- Putting tokens in `defaultData`/`connect` data instead of `options.accessTokenFactory`, or capturing values instead of reading them on each call.
 - Encoding query-string data yourself; the library encodes it, so it gets encoded twice.
 - Using the mock builder for `on`/`invoke` tests; it has no handlers. Stub the factory or spy on the native connection.
 - Awaiting `connect()` without handling its rejection while `retry.maximumAttempts` is set (it rejects with `error.retry-limits-reached`), or with an abort `signal` (it rejects with `signal.reason`).

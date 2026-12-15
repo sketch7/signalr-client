@@ -53,7 +53,8 @@ green tests.
 - `pnpm release --dry-run --tag rc` previews publication locally.
 - `ci.yml` runs on PRs into `main`, `v*`, and `*.x`; both workflows ignore `**.md`. Keep the `sketch7/.github` reusable
   workflow pins (`node-libs-v3`, `release-v2`) in sync with the sibling `@ssv` repos when editing them.
-- Record breaking changes per major in `CHANGELOG.md` with before/after snippets.
+- Record per-major breaking changes in `libs/signalr-client/docs/migration-v<N>.md` with before/after snippets.
+  Release notes come from [GitHub releases](https://github.com/sketch7/signalr-client/releases); there is no changelog file.
 
 ## Architecture
 
@@ -164,9 +165,15 @@ events: {
 - `HubConnectionFactory.create` copies the options and defaults `transport` to WebSockets on the copy.
 - `ConnectionStatus` and `DesiredConnectionStatus` are plain string-literal unions with no runtime value;
   `errorCodes` stays a const object because code throws and compares its values.
-- `setData` always rebuilds the connection, even with unchanged data (a skipped case in `hub-connection.setData.spec.ts` tracks this).
+- `setData` always rebuilds the connection, even with unchanged data. `connect({ data })` ignores `data` when already
+  connecting or connected.
+- A stop while connecting runs in the background (SignalR's `stop()` waits for a pending start until the HTTP
+  timeout); the next `connect()` builds a fresh native connection. Closes and stream teardown from a replaced native
+  connection are ignored. `disconnect()` awaits the native stop only when it was connected.
+- `dispose()` is final: `connect()` then rejects and `disconnect()` is a no-op.
 - The library logs through the `ILogger` from `options.logger` (`utils/logger.ts`, default `LogLevel.Information`),
-  never `console.*` directly.
+  never `console.*` directly. The same logger goes to the builder's `configureLogging`, so SignalR's hub logs use it
+  too. `utils/logger.ts` stays because SignalR keeps `ConsoleLogger` and the builder's resolved logger internal.
 
 ## In-Repo Skills
 
@@ -209,4 +216,5 @@ committed. oxfmt skips the installed copies.
 - [README](README.md): package index
 - [@ssv/signalr-client README](libs/signalr-client/README.md): install and feature overview
 - [Feature docs](libs/signalr-client/docs/): typed hubs, connection, streams, testing
-- [CHANGELOG](CHANGELOG.md): version history and breaking changes
+- [Migrate to v6](libs/signalr-client/docs/migration-v6.md): 6.0 breaking changes
+- [Releases](https://github.com/sketch7/signalr-client/releases): release notes

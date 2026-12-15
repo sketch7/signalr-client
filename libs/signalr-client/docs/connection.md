@@ -4,7 +4,7 @@
 const hub = factory.get<HeroHub>("hero");
 
 hub.connectionState$.subscribe(state => console.log(state.status, state.reason));
-await hub.connect({ data: () => ({ token: getAccessToken() }) });
+await hub.connect({ data: () => ({ tenant: getTenant() }) });
 
 // later, e.g. on logout
 await hub.disconnect();
@@ -15,8 +15,8 @@ await hub.disconnect();
 - `connect()` starts at once and returns a promise that resolves once connected. It resolves at once when already connected, and waits for a connect already in progress.
 - With `retry.maximumAttempts` set, `connect()` rejects with `Error("error.retry-limits-reached")` when start retries run out. Await it and handle the rejection if you need to know; a call you don't await never raises an unhandled rejection, and the failure also shows in `connectionState$`.
 - A `disconnect()` during a connect cancels it: the connect promise resolves without connecting, so check `connectionState` if that matters.
-- `disconnect()` cancels pending retries and resolves once the connection is no longer connected.
-- `factory.remove(key)` and `hub.dispose()` disconnect and complete the connection's observables; a disposed connection cannot reconnect.
+- `disconnect()` cancels pending retries and resolves once disconnected; when the hub was connected, it waits for SignalR to stop. A hub still starting stops in the background, and the next `connect()` uses a fresh SignalR connection.
+- `factory.remove(key)` and `hub.dispose()` disconnect and complete the connection's observables; a disposed connection rejects `connect()`.
 - `on` and `stream` wait for `connected` and resubscribe after a reconnect, so subscribe to them in any order.
 - `send` and `invoke` call the hub at once and return SignalR's promises; they reject while disconnected.
 - `factory.connectAll()` connects every hub and rejects with the first failure; a call you don't await is safe. `factory.disconnectAll()` resolves once every hub is disconnected.
@@ -34,6 +34,7 @@ controller.abort(); // like disconnect(): stops retries; `connected` rejects wit
 
 - Aborting before the promise settles acts like `disconnect()`: the desired status becomes `disconnected`, retries stop, a partial connection is stopped, and no reconnect follows. The promise rejects with `signal.reason`.
 - An already-aborted signal rejects at once without connecting. An abort after the promise resolved does nothing.
+- The hub is shared: one caller's abort disconnects it for every caller, and their pending connects resolve without connecting.
 
 ## Connection state
 
@@ -69,13 +70,15 @@ factory.create({
   defaultData: () => ({ locale: getLocale() }),
 });
 
-await hub.connect({ data: () => ({ token: getAccessToken() }) });
-hub.setData(() => ({ token: getAccessToken(), tenant: "acme" }));
+await hub.connect({ data: () => ({ tenant: getTenant() }) });
+hub.setData(() => ({ tenant: "acme", locale: getLocale() }));
 ```
 
+- Use query-string data for non-secret values; pass tokens with `options.accessTokenFactory` (see [Connection options](#connection-options)).
 - `defaultData` and the `data` passed to `connect` or `setData` merge into the query string; later keys win.
+- `connect({ data })` ignores `data` when the hub is already connecting or connected; call `setData` to change it.
 - Values are encoded for you (`URLSearchParams`, so a space becomes `+`); don't encode them yourself. An `endpointUri` that already has a query string gets the data appended with `&`.
-- The functions run again on every reconnect, so return the current token rather than a captured one.
+- The functions run again on every reconnect, so return current values rather than captured ones.
 - `setData` rebuilds the connection and reconnects only if it was connected. Each call rebuilds, even with unchanged data.
 
 ## Connection options
@@ -93,6 +96,7 @@ factory.create({
 });
 ```
 
+- `accessTokenFactory` runs on every connect and reconnect; SignalR sends the token in the `Authorization` header, or as the `access_token` query parameter where browsers allow no headers (WebSockets, Server-Sent Events).
 - `options` extends SignalR's `IHttpConnectionOptions`. Without a `transport`, the factory uses WebSockets, so there is no transport fallback unless you set one. The factory copies your options and never changes them.
 - `protocol` takes any `IHubProtocol`, such as `@microsoft/signalr-protocol-msgpack`.
 - `configureSignalRHubConnection` runs after every rebuild of the native connection. Coordinate timeouts with the server: its timeout must outlast the client keep-alive interval.
@@ -104,8 +108,8 @@ factory.create({ key: "hero", endpointUri: "/hero", options: { logger: LogLevel.
 factory.create({ key: "user", endpointUri: "/user", options: { logger: appLogger } }); // any SignalR ILogger
 ```
 
-- The library logs through `options.logger`, the option SignalR itself reads, so one setting covers both.
-- A `LogLevel` logs to the console from that level. An `ILogger` receives every message. Without one, the level is `LogLevel.Information`, SignalR's default.
+- The library and SignalR log through `options.logger`, so one setting covers both.
+- A `LogLevel` logs to the console from that level. An `ILogger` receives every message. Without one, the level is `LogLevel.Information`, SignalR's default, which includes SignalR's hub logs such as `Using HubProtocol 'json'.` on each connect; use `LogLevel.Warning` to quieten them.
 - Closes log as `Warning` (clean) or `Error`; retries log as `Debug`, so they're hidden by default.
 
 ## Reconnection

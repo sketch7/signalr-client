@@ -23,7 +23,7 @@ Stub only the members the code under test calls. Assert on what it passed in:
 
 ```ts
 expect(factory.create.mock.lastCall![0].options.reconnectOnCleanClose).toBe(true);
-expect(connection.connect.mock.lastCall![0]!.data!().token).toBe("token-1"); // data runs per attempt
+expect(connection.connect.mock.lastCall![0]!.data!().tenant).toBe("acme"); // data runs per attempt
 ```
 
 ## Spy on the native connection
