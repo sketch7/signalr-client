@@ -17,7 +17,7 @@
     "nx-release-publish": {
       "dependsOn": ["build"],
       "options": {
-        "packageRoot": "dist",
+        "packageRoot": "{projectRoot}",
         "access": "public"
       }
     }

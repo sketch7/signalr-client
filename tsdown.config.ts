@@ -9,6 +9,8 @@ export default defineConfig({
 	outDir: "dist",
 	platform: "neutral",
 	target: "es2022",
-	copy: ["README.md", "LICENSE"],
-	onSuccess: "node tools/write-dist-package.mjs",
+	exports: { devExports: "@ssv/source" },
+	publint: { level: "suggestion" },
+	attw: { profile: "esm-only", level: "error" },
+	failOnWarn: true,
 });

@@ -22,7 +22,7 @@
       "executor": "nx:run-commands",
       "outputs": [],
       "options": {
-        "command": "tsc -p tsconfig.spec.json --noEmit && vitest run && node --test tools/*.test.mjs"
+        "command": "tsc -p tsconfig.spec.json --noEmit && vitest run"
       }
     }
   }
