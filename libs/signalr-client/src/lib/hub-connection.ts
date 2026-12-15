@@ -1,5 +1,6 @@
 import { type HubConnection as SignalRHubConnection, HubConnectionBuilder as SignalRHubConnectionBuilder } from "@microsoft/signalr";
 import {
+	defer,
 	from,
 	BehaviorSubject,
 	Observable,
@@ -237,14 +238,14 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 		return this.#activateStreamWithRetry(stream$);
 	}
 
-	/** Sends a method call without waiting for a server result. */
+	/** Sends a method call without waiting for a server result; nothing is sent until subscribed. */
 	send<TName extends HubMethodName<THub>>(methodName: TName, ...args: HubMethodArgs<THub, TName>): Observable<void> {
 		return this.#sendUntyped(methodName, ...args);
 	}
 
-	/** Invokes a server method and emits its awaited result. */
+	/** Invokes a server method and emits its awaited result; nothing is invoked until subscribed. */
 	invoke<TName extends HubMethodName<THub>>(methodName: TName, ...args: HubMethodArgs<THub, TName>): Observable<HubMethodResult<THub, TName>> {
-		return from(this.#hubConnection.invoke<HubMethodResult<THub, TName>>(methodName, ...args));
+		return defer(() => this.#hubConnection.invoke<HubMethodResult<THub, TName>>(methodName, ...args));
 	}
 
 	dispose(): void {
@@ -257,7 +258,7 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 	}
 
 	#sendUntyped(methodName: string, ...args: unknown[]): Observable<void> {
-		return from(this.#hubConnection.send(methodName, ...args));
+		return defer(() => this.#hubConnection.send(methodName, ...args));
 	}
 
 	#disconnectNative(): Observable<void> {

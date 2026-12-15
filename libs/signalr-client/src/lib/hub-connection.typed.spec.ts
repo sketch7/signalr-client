@@ -78,4 +78,15 @@ describe("HubConnection - typed hubs", () => {
 		await lastValueFrom(connection.send("ChangeGroups", ["heroes"]));
 		expect(send).toHaveBeenCalledExactlyOnceWith("ChangeGroups", ["heroes"]);
 	});
+
+	it.each(["send", "invoke"] as const)("should not call %s before subscribe and call it again per subscription", async method => {
+		const native$ = vi.spyOn(native, method).mockResolvedValue(undefined);
+		const call$ = method === "send" ? connection.send("ChangeGroups", ["heroes"]) : connection.invoke("ChangeGroups", ["heroes"]);
+		expect(native$).not.toHaveBeenCalled();
+
+		await lastValueFrom(call$);
+		await lastValueFrom(call$);
+
+		expect(native$).toHaveBeenCalledTimes(2);
+	});
 });
