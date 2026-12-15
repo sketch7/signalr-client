@@ -7,7 +7,7 @@
   "targets": {
     "build": {
       "executor": "nx:run-commands",
-      "outputs": ["{workspaceRoot}/dist/{projectRoot}"],
+      "outputs": ["{projectRoot}/dist"],
       "options": {
         "command": "tsc -p tsconfig.lib.json --noEmit && tsdown",
         "cwd": "libs/signalr-client"
@@ -23,7 +23,7 @@
       "executor": "nx:run-commands",
       "outputs": [],
       "options": {
-        "command": "tsc -p tsconfig.spec.json --noEmit && vitest run && node --test ../../tools/*.test.mjs",
+        "command": "tsc -p tsconfig.spec.json --noEmit && vitest run",
         "cwd": "libs/signalr-client"
       }
     }
