@@ -46,18 +46,18 @@ export class HubConnectionFactory {
 		}
 	}
 
+	/** Opens every connection; a start failure shows in each hub's `connectionState`. */
 	connectAll(): void {
-		// oxlint-disable-next-line guard-for-in
-		for (const hubKey in this.hubConnections) {
-			const hub = this.hubConnections[hubKey];
-			hub.connect();
+		for (const hub of Object.values(this.hubConnections)) {
+			// connect() is cold; its retry-limit error is already reported through connectionState.
+			hub.connect().subscribe({ error: () => undefined });
 		}
 	}
 
+	/** Closes every connection and cancels pending retries. */
 	disconnectAll(): void {
-		// oxlint-disable-next-line guard-for-in
-		for (const hubKey in this.hubConnections) {
-			const hub = this.hubConnections[hubKey];
+		for (const hub of Object.values(this.hubConnections)) {
+			// The desired-status change does the work, so no subscriber is needed.
 			hub.disconnect();
 		}
 	}
