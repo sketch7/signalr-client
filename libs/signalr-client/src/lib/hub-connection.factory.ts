@@ -17,15 +17,11 @@ export class HubConnectionFactory {
 			if (!connectionOption.endpointUri) {
 				throw new Error(`${this.source} create :: connection endpointUri not set for ${connectionOption.key}`);
 			}
-			if (!connectionOption.options) {
-				connectionOption.options = {
-					transport: HttpTransportType.WebSockets,
-				};
-			} else if (!connectionOption.options.transport) {
-				connectionOption.options.transport = HttpTransportType.WebSockets;
-			}
-
-			this.hubConnections[connectionOption.key] = new HubConnection<HubDef>(connectionOption);
+			const options: HubConnectionOptions = {
+				...connectionOption,
+				options: { ...connectionOption.options, transport: connectionOption.options?.transport || HttpTransportType.WebSockets },
+			};
+			this.hubConnections[connectionOption.key] = new HubConnection<HubDef>(options);
 		}
 		return this;
 	}

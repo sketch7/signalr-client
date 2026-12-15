@@ -1,4 +1,4 @@
-import type { HubConnection as NativeHubConnection } from "@microsoft/signalr";
+import { HttpTransportType, HubConnectionBuilder, type HubConnection as NativeHubConnection } from "@microsoft/signalr";
 import type { MockInstance } from "vitest";
 
 import { HubConnectionFactory } from "./hub-connection.factory";
@@ -28,6 +28,22 @@ describe("HubConnectionFactory", () => {
 		factory.remove("heroes");
 		factory.remove("champions");
 		vi.restoreAllMocks();
+	});
+
+	it.each([
+		{ name: "without connection options", options: undefined },
+		{ name: "with connection options", options: Object.freeze({ withCredentials: false }) },
+	])("should leave the caller's options untouched $name", ({ options }) => {
+		const withUrl = vi.spyOn(HubConnectionBuilder.prototype, "withUrl");
+		const heroes = Object.freeze({ key: "heroes", endpointUri: "http://localhost/heroes", options });
+
+		factory.create(heroes);
+
+		expect(heroes).toEqual({ key: "heroes", endpointUri: "http://localhost/heroes", options });
+		expect(withUrl).toHaveBeenCalledExactlyOnceWith(
+			"http://localhost/heroes",
+			expect.objectContaining({ ...options, transport: HttpTransportType.WebSockets }),
+		);
 	});
 
 	it("should open every connection on connectAll", async () => {
