@@ -1,0 +1,179 @@
+---
+name: ssv-signalr-client
+description: "Use when consuming @ssv/signalr-client in an app: registering hubs with HubConnectionFactory, declaring a typed HubDef, connecting, listening to events or streams, configuring reconnection or tokens, mocking hubs in Vitest, or linking the library from a sibling checkout."
+---
+
+# @ssv/signalr-client
+
+RxJS wrapper around `@microsoft/signalr`. The library owns connection state, query-string data, and reconnection; apps declare a hub contract and consume observables. ESM-only, version 6+, peers `@microsoft/signalr >=8.0.0` and `rxjs >=7.8.0`.
+
+Full docs live in `sketch7/signalr-client` under `libs/signalr-client/README.md` and `libs/signalr-client/docs/`.
+
+## Register connections
+
+Provide one `HubConnectionFactory` per app, create each connection once, then look it up by key.
+
+```ts
+// Angular: providers: [HubConnectionFactory] (it has no @Injectable; list the class itself)
+const factory = inject(HubConnectionFactory);
+
+factory.create({
+  key: "app",
+  endpointUri: config.getRealtimeUrl(),
+  defaultData: () => ({ locale: localization.locale() }),
+  options: { reconnectOnCleanClose: true },
+});
+
+const hub = factory.get<AppHub>("app"); // throws for an unknown key
+```
+
+- Create connections in a service constructor or an app initializer, not per component; `create` replaces a connection with the same key without disposing the old one.
+- `factory.remove(key)` disposes the connection. A disposed connection never reconnects.
+- Without `options.transport`, the factory forces WebSockets (no negotiate fallback).
+
+## Declare the hub contract
+
+```ts
+interface AppHub {
+  events: {
+    HeroChanged(event: ChangeEnvelope<Hero>): void;
+    Ready(): void;
+  } & {
+    [name: `${string}Changed`]: (event: ChangeEnvelope<Entity>) => void;
+  };
+  methods: {
+    ChangeGroups(groups: string[]): void;
+    GetHero(id: string): Promise<Hero>;
+  };
+  streams: {
+    HeroUpdates(id: string): Hero;
+  };
+}
+```
+
+- `events` → `on`, `methods` → `send`/`invoke`, `streams` → `stream`. Every section is optional; calls against a missing section are type errors.
+- Names, arguments, and results are inferred. Don't pass result type arguments (`on<Hero>(...)` is a type error in v6).
+- `on` emits only the first parameter; a parameterless handler gives `Observable<void>`.
+- `invoke`/`stream` unwrap `Promise<T>` to `Observable<T>`.
+- Keep named events and a `` `${string}Changed` `` index signature in **separate object types joined with `&`**. In one object type, TS2411 fires because `HeroChanged`'s payload must also satisfy the index signature's payload.
+- `factory.get("app")` without a type gives `UntypedHub`: any name, `unknown` results. Prefer a contract.
+
+## Connect, listen, call
+
+```ts
+hub.connect(() => ({ token: authTokenProvider.get() ?? "" })).subscribe();
+
+hub
+  .on("HeroChanged")
+  .pipe(takeUntilDestroyed())
+  .subscribe(e => this.upsert(e.payload));
+hub.on(`${entityType}Changed`).subscribe(e => this.patch(e.payload));
+
+hub.send("ChangeGroups", ["heroes"]).subscribe(); // fire and forget
+hub.invoke("GetHero", "1").subscribe(hero => this.hero.set(hero)); // awaits a result
+
+hub.disconnect().subscribe(); // on logout: cancels pending retries
+```
+
+- `connect()` is lazy: nothing opens until it is subscribed. Unsubscribing from it does **not** disconnect; call `disconnect()`.
+- The data function runs on every reconnect and merges over `defaultData` into the query string. Read the current token inside it; never capture a token value.
+- `setData(fn)` rebuilds the connection and reconnects only if it was connected. Each call rebuilds, even with unchanged data.
+- `on` and `stream` wait for `connected` and resubscribe after reconnects, so subscribe any time. `send` and `invoke` hit the native connection at once and error while disconnected: gate them on `connectionState$` or call them after `connect()` emits.
+- Observe `connectionState$` (`status`, `reason`, `data`). `reason: "reconnecting"` carries `{ retryCount, maximumAttempts, nextRetryMs }`; `reason: errorCodes.retryLimitsReached` means retries are exhausted. `desiredStatus$` tells requested closes from unrequested ones.
+
+## Streams
+
+```ts
+const sub = hub.stream("HeroUpdates", id).subscribe(hero => this.hero.set(hero));
+sub.unsubscribe(); // disposes the native stream; sends StreamUnsubscribe(name, ...args) while connected
+```
+
+- Each subscription opens its own server stream; share it with `share()` if several consumers need it.
+- Stream errors are swallowed and the stream reopens once connected; server completion completes it.
+
+## Reconnection and timeouts
+
+```ts
+options: {
+  reconnectOnCleanClose: true, // ASP.NET CloseOnAuthenticationExpiration = true
+  accessTokenFactory: () => auth.getToken(),
+  retry: {
+    backOffStrategy: { delayRetriesMs: 1000, maxDelayRetriesMs: 30000 },
+    maximumAttempts: 10, // unset = unlimited
+    autoReconnectRecoverInterval: 900000, // resume after exhaustion; default 15 min
+  },
+},
+configureSignalRHubConnection: native => {
+  native.serverTimeoutInMilliseconds = 60000;
+  native.keepAliveIntervalInMilliseconds = 15000;
+},
+```
+
+- Error closes always reconnect while the app wants the hub connected; clean closes only with `reconnectOnCleanClose`.
+- Strategy precedence: `customStrategy` > `randomBackOffStrategy` > `backOffStrategy` > `randomStrategy` > default random back-off (3–15 s).
+- Never enable SignalR's `withAutomaticReconnect` or stateful reconnect alongside it.
+
+## Test with Vitest
+
+Spy on the real native connection through `configureSignalRHubConnection`; this covers events, `send`, `invoke`, and `stream`:
+
+```ts
+const handlers = new Map<string, (...args: unknown[]) => void>();
+const hub = new HubConnection<AppHub>({
+  key: "app",
+  endpointUri: "http://localhost/app", // absolute in Node
+  configureSignalRHubConnection: native => {
+    vi.spyOn(native, "start").mockResolvedValue();
+    vi.spyOn(native, "stop").mockResolvedValue();
+    vi.spyOn(native, "on").mockImplementation((name, handler) => void handlers.set(name, handler));
+    vi.spyOn(native, "off").mockImplementation(name => void handlers.delete(name));
+    vi.spyOn(native, "invoke").mockResolvedValue({ id: "1", name: "Rexxar" });
+  },
+});
+await lastValueFrom(hub.connect());
+handlers.get("HeroChanged")!({ payload: { id: "1", name: "Rexxar" } });
+```
+
+For connection lifecycle only (connect, retries, server closes), use the `/testing` mock builder:
+
+```ts
+import * as signalr from "@microsoft/signalr";
+import { MockSignalRHubConnectionBuilder } from "@ssv/signalr-client/testing";
+
+vi.mock("@microsoft/signalr");
+const builder = new MockSignalRHubConnectionBuilder();
+vi.mocked(signalr.HubConnectionBuilder).mockImplementation(function () {
+  return builder as unknown as signalr.HubConnectionBuilder;
+});
+const hub = new HubConnection({ key: "app", endpointUri: "/app" });
+builder.getBackend().disconnect(new Error("boom")); // error close; disconnect() = clean close
+```
+
+The mock connection implements only `start`, `stop`, and `onclose`, and the builder has no `withHubProtocol`. Use one builder per connection.
+
+## Link a local checkout
+
+To run an app against unpublished library changes, link the package source from a sibling checkout of `sketch7/signalr-client`:
+
+```yaml
+# app pnpm-workspace.yaml
+overrides:
+  "@ssv/signalr-client": link:../@ssv.signalr-client/libs/signalr-client
+```
+
+- The app must resolve the `@ssv/source` export condition: `customConditions: ["@ssv/source"]` in `tsconfig.json` **and** `conditions: ["@ssv/source"]` in the Angular build options (the builder overwrites tsconfig's value).
+- Set `preserveSymlinks: true` in both, so the linked source resolves `rxjs` and `@microsoft/signalr` from the app.
+- The library folder must have no `node_modules` of its own, or the app gets a second RxJS. The library repo hoists its dependencies to the root for this reason.
+- Registry installs ignore the condition: the published manifest exports only `dist`.
+
+See `arcane-ngx-workspace-linking` for the full Arcane linking setup.
+
+## Common mistakes
+
+- Subscribing to `connect()` in a component and expecting `ngOnDestroy`/unsubscribe to close the hub.
+- Calling `invoke` right after `connect()` without waiting for it to emit.
+- Declaring the v5 flat contract (`interface AppHub { HeroChanged: string }`) or passing `on<T>()` result generics; migrate to `events`/`methods`/`streams`.
+- Mixing named events and a template-literal index signature in one object type (TS2411).
+- Capturing a token in `defaultData`/`connect` data instead of reading it on each call.
+- Expecting `factory.connectAll()` to open connections: it does not subscribe to `connect()`. Connect each hub explicitly.
+- Using the mock builder for `on`/`invoke` tests; it has no handlers. Spy on the native connection instead.
