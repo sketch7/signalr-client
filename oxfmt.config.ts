@@ -24,9 +24,8 @@ export default defineConfig({
 		".superpowers",
 		".codebase-memory",
 		".worktrees",
-		// Installed skills are managed by the Skills CLI; only the authored skill is formatted.
+		// Installed skills are managed by the Skills CLI; the authored skill lives in libs/signalr-client/skills.
 		".agents/skills/*",
-		"!.agents/skills/ssv-signalr-client",
 		"skills-lock.json",
 	],
 	overrides: [

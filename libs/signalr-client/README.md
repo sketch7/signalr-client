@@ -98,6 +98,14 @@ TestBed.configureTestingModule({
 
 See [testing](./docs/testing.md) for factory stubs, native connection spies, and the `/testing` mock builder.
 
+## Agent skill
+
+The package ships the `ssv-signalr-client` skill. Link it into your agents on every install:
+
+```json
+{ "scripts": { "prepare": "skills sync -y" }, "devDependencies": { "skills": "^1.11.0" } }
+```
+
 ## Links
 
 - [Changelog](https://github.com/sketch7/signalr-client/blob/main/CHANGELOG.md)

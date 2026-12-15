@@ -167,10 +167,19 @@ events: {
 Skills live under [.agents/skills/](.agents/skills/) and are auto-discovered by Claude Code, Codex, Copilot,
 and most other agents.
 
-Authored here (this repo is the source of truth; other repos install it with
-`npx skills add sketch7/signalr-client --skill ssv-signalr-client`):
+Authored here and shipped in the npm package under
+[libs/signalr-client/skills/](libs/signalr-client/skills/) (`files` includes `skills`), linked into
+`.agents/skills/` for this repo:
 
-- [ssv-signalr-client](.agents/skills/ssv-signalr-client/SKILL.md): consuming the library end to end
+- [ssv-signalr-client](libs/signalr-client/skills/ssv-signalr-client/SKILL.md): consuming the library end to end
+
+Consumers get it automatically after install with a `prepare` script:
+
+```json
+{ "scripts": { "prepare": "skills sync -y" }, "devDependencies": { "skills": "^1.11.0" } }
+```
+
+Or once, from Git: `npx skills add sketch7/signalr-client --skill ssv-signalr-client`.
 
 Installed from elsewhere (managed by the Skills CLI and recorded in `skills-lock.json`; update with
 `npx skills update` and never hand-edit the installed copies):
@@ -180,15 +189,14 @@ Installed from elsewhere (managed by the Skills CLI and recorded in `skills-lock
 - [arcane-docs-style](.agents/skills/arcane-docs-style/SKILL.md): TSDoc, README, and feature-doc style
 - [arcane-conventional-commit](.agents/skills/arcane-conventional-commit/SKILL.md): commit and PR title dialect
 - [arcane-branch-review](.agents/skills/arcane-branch-review/SKILL.md): final review before merge
-- [arcane-agent-skills](.agents/skills/arcane-agent-skills/SKILL.md): installing and updating shared skills
 - [vitest](.agents/skills/vitest/SKILL.md),
   [typescript-advanced-types](.agents/skills/typescript-advanced-types/SKILL.md)
 
 `vitest` is pinned to a `supabase/supabase` commit (`ref` in `skills-lock.json`) because upstream removed it.
 
-After cloning, run `npx skills experimental_install` if your agent needs its own copy. `.claude/skills/` and
+After cloning, run `npx skills install` if your agent needs its own copy. `.claude/skills/` and
 `agent/` are derived, machine-local, and gitignored; only `.agents/skills/` and `skills-lock.json` are
-committed. oxfmt formats only the authored skill.
+committed. oxfmt skips the installed copies.
 
 ## Links
 
