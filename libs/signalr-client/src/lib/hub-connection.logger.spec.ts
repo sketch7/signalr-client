@@ -1,5 +1,4 @@
 import { type ILogger, LogLevel } from "@microsoft/signalr";
-import { lastValueFrom } from "rxjs";
 
 import { HubConnection } from "./hub-connection";
 
@@ -17,7 +16,7 @@ async function connectHeroHub(logger: ILogger | LogLevel | undefined) {
 			vi.spyOn(hub, "stop").mockResolvedValue();
 		},
 	});
-	await lastValueFrom(connection.connect());
+	await connection.connect();
 	return { connection, serverClose };
 }
 

@@ -7,6 +7,7 @@ export {
 	type ConnectionStateReason,
 	type HubConnectionOptions,
 	type ConnectionOptions,
+	type ConnectOptions,
 	type ReconnectionStrategyOptions,
 	type RandomStrategyOptions,
 	type BackOffStrategyOptions,

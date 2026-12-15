@@ -42,16 +42,20 @@ function typedCalls(connection: HubConnection<AppHub>, factory: HubConnectionFac
 	expectTypeOf(connection.on("Message")).toEqualTypeOf<Observable<Hero>>();
 	expectTypeOf(connection.on("Ready")).toEqualTypeOf<Observable<void>>();
 	expectTypeOf(connection.on("Optional")).toEqualTypeOf<Observable<Hero | undefined>>();
-	expectTypeOf(connection.send("ChangeGroups", ["heroes"])).toEqualTypeOf<Observable<void>>();
-	expectTypeOf(connection.invoke("GetHero", "1")).toEqualTypeOf<Observable<Hero>>();
-	expectTypeOf(connection.invoke("GetHeroAsync", "1")).toEqualTypeOf<Observable<Hero>>();
-	expectTypeOf(connection.invoke("ChangeGroups", [])).toEqualTypeOf<Observable<void>>();
-	expectTypeOf(connection.invoke("Search", "hero")).toEqualTypeOf<Observable<Hero[]>>();
-	connection.send("Search", "hero", 10);
-	connection.send("Notify", "1", "2");
+	expectTypeOf(connection.send("ChangeGroups", ["heroes"])).toEqualTypeOf<Promise<void>>();
+	expectTypeOf(connection.invoke("GetHero", "1")).toEqualTypeOf<Promise<Hero>>();
+	expectTypeOf(connection.invoke("GetHeroAsync", "1")).toEqualTypeOf<Promise<Hero>>();
+	expectTypeOf(connection.invoke("ChangeGroups", [])).toEqualTypeOf<Promise<void>>();
+	expectTypeOf(connection.invoke("Search", "hero")).toEqualTypeOf<Promise<Hero[]>>();
+	void connection.send("Search", "hero", 10);
+	void connection.send("Notify", "1", "2");
 	expectTypeOf(connection.stream("HeroUpdates", "1")).toEqualTypeOf<Observable<Hero>>();
 	expectTypeOf(connection.stream("AsyncItems")).toEqualTypeOf<Observable<Hero>>();
 	expectTypeOf(factory.get<AppHub>("app")).toEqualTypeOf<HubConnection<AppHub>>();
+	expectTypeOf(connection.connect({ data: () => ({ tenant: "1" }) })).toEqualTypeOf<Promise<void>>();
+	expectTypeOf(connection.disconnect()).toEqualTypeOf<Promise<void>>();
+	expectTypeOf(factory.connectAll()).toEqualTypeOf<Promise<void>>();
+	expectTypeOf(factory.disconnectAll()).toEqualTypeOf<Promise<void>>();
 
 	// @ts-expect-error Unknown event name.
 	connection.on("Missing");
@@ -60,23 +64,23 @@ function typedCalls(connection: HubConnection<AppHub>, factory: HubConnectionFac
 	// @ts-expect-error Event results come from the hub, not a result type argument.
 	connection.on<Hero>("HeroChanged");
 	// @ts-expect-error Unknown method name.
-	connection.send("Missing");
+	void connection.send("Missing");
 	// @ts-expect-error Events are not methods.
-	connection.send("HeroChanged", { entity: { id: "1", name: "hero" } });
+	void connection.send("HeroChanged", { entity: { id: "1", name: "hero" } });
 	// @ts-expect-error Internal stream teardown is not a public hub method.
-	connection.send("StreamUnsubscribe", "HeroUpdates", "1");
+	void connection.send("StreamUnsubscribe", "HeroUpdates", "1");
 	// @ts-expect-error Wrong method argument type.
-	connection.send("ChangeGroups", "heroes");
+	void connection.send("ChangeGroups", "heroes");
 	// @ts-expect-error Missing method argument.
-	connection.invoke("GetHero");
+	void connection.invoke("GetHero");
 	// @ts-expect-error Wrong method argument type.
-	connection.invoke("GetHero", 1);
+	void connection.invoke("GetHero", 1);
 	// @ts-expect-error Extra method argument.
-	connection.invoke("GetHero", "1", "extra");
+	void connection.invoke("GetHero", "1", "extra");
 	// @ts-expect-error Invocation results come from the hub.
-	connection.invoke<Hero>("GetHero", "1");
+	void connection.invoke<Hero>("GetHero", "1");
 	// @ts-expect-error Unknown invocation name.
-	connection.invoke("Missing");
+	void connection.invoke("Missing");
 	// @ts-expect-error Unknown stream name.
 	connection.stream("Missing");
 	// @ts-expect-error Methods are not streams.
@@ -87,6 +91,8 @@ function typedCalls(connection: HubConnection<AppHub>, factory: HubConnectionFac
 	connection.stream("HeroUpdates");
 	// @ts-expect-error Extra stream argument.
 	connection.stream("HeroUpdates", "1", "extra");
+	// @ts-expect-error connect takes options, not the data factory.
+	void connection.connect(() => ({ tenant: "1" }));
 	// @ts-expect-error Stream results come from the hub.
 	connection.stream<Hero>("HeroUpdates", "1");
 }
@@ -98,9 +104,9 @@ function missingSections(
 	empty: HubConnection<{}>,
 ) {
 	// @ts-expect-error No methods section.
-	events.send("ChangeGroups", []);
+	void events.send("ChangeGroups", []);
 	// @ts-expect-error No methods section.
-	events.invoke("GetHero", "1");
+	void events.invoke("GetHero", "1");
 	// @ts-expect-error No streams section.
 	events.stream("HeroUpdates", "1");
 	// @ts-expect-error No events section.
@@ -110,29 +116,29 @@ function missingSections(
 	// @ts-expect-error No events section.
 	empty.on("Ready");
 	// @ts-expect-error No methods section.
-	empty.send("ChangeGroups", []);
+	void empty.send("ChangeGroups", []);
 	// @ts-expect-error No methods section.
-	empty.invoke("GetHero", "1");
+	void empty.invoke("GetHero", "1");
 	// @ts-expect-error No streams section.
 	empty.stream("HeroUpdates", "1");
 }
 
 function untypedCalls(connection: HubConnection, factory: HubConnectionFactory) {
 	expectTypeOf(connection.on("anything")).toEqualTypeOf<Observable<unknown>>();
-	expectTypeOf(connection.send("anything", 1, "two", {})).toEqualTypeOf<Observable<void>>();
-	expectTypeOf(connection.invoke("anything", 1, "two", {})).toEqualTypeOf<Observable<unknown>>();
+	expectTypeOf(connection.send("anything", 1, "two", {})).toEqualTypeOf<Promise<void>>();
+	expectTypeOf(connection.invoke("anything", 1, "two", {})).toEqualTypeOf<Promise<unknown>>();
 	expectTypeOf(connection.stream("anything", 1, "two", {})).toEqualTypeOf<Observable<unknown>>();
 	expectTypeOf(factory.get("app")).toEqualTypeOf<HubConnection<UntypedHub>>();
 	expectTypeOf(new HubConnection({ key: "app", endpointUri: "/app" })).toEqualTypeOf<HubConnection<UntypedHub>>();
 }
 
 function optionalMethods(connection: HubConnection<{ methods?: AppHub["methods"] }>) {
-	expectTypeOf(connection.invoke("GetHero", "1")).toEqualTypeOf<Observable<Hero>>();
-	expectTypeOf(connection.send("ChangeGroups", ["heroes"])).toEqualTypeOf<Observable<void>>();
+	expectTypeOf(connection.invoke("GetHero", "1")).toEqualTypeOf<Promise<Hero>>();
+	expectTypeOf(connection.send("ChangeGroups", ["heroes"])).toEqualTypeOf<Promise<void>>();
 	// @ts-expect-error Optional methods still enforce their argument types.
-	connection.invoke("GetHero", 1);
+	void connection.invoke("GetHero", 1);
 	// @ts-expect-error Optional methods still enforce their names.
-	connection.send("Missing");
+	void connection.send("Missing");
 }
 
 function migrationGuards(factory: HubConnectionFactory) {

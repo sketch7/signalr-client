@@ -83,6 +83,12 @@ export interface HubConnectionOptions {
 	configureSignalRHubConnection?: (hubConnection: HubConnection) => void;
 }
 
+/** Options for `HubConnection.connect`. */
+export interface ConnectOptions {
+	/** Sets the query-string data for this and later connections, like `setData`. */
+	data?: () => Record<string, string>;
+}
+
 export interface ConnectionOptions extends IHttpConnectionOptions {
 	/**
 	 * Reconnect after a close without an error while the connection is still wanted.

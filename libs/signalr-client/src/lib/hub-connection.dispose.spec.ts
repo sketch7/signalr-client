@@ -1,5 +1,4 @@
 import * as signalr from "@microsoft/signalr";
-import { lastValueFrom } from "rxjs";
 import type { Mock, MockInstance } from "vitest";
 
 import { HubConnection } from "./hub-connection";
@@ -27,7 +26,7 @@ describe("HubConnection - dispose Specs", () => {
 			SUT = createSUT();
 			hubBackend = mockConnBuilder.getBackend();
 			hubStopSpy = vi.spyOn(hubBackend.connection, "stop");
-			return lastValueFrom(SUT.connect());
+			return SUT.connect();
 		});
 
 		it("should close connection", () => {

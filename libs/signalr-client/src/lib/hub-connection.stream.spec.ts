@@ -1,5 +1,4 @@
 import type { HubConnection as NativeHubConnection, IStreamSubscriber } from "@microsoft/signalr";
-import { lastValueFrom } from "rxjs";
 import type { MockInstance } from "vitest";
 
 import { HubConnection } from "./hub-connection";
@@ -34,7 +33,7 @@ describe("HubConnection - native stream disposal", () => {
 				}));
 			},
 		});
-		await lastValueFrom(connection.connect());
+		await connection.connect();
 	});
 
 	afterEach(() => {

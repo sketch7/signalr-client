@@ -1,5 +1,5 @@
 import * as signalr from "@microsoft/signalr";
-import { lastValueFrom, tap } from "rxjs";
+import { filter, skip } from "rxjs";
 import type { Mock } from "vitest";
 
 import { ConnectionOptions, ConnectionStatus, HubConnection } from "../index";
@@ -50,7 +50,7 @@ describe("HubConnection - clean close", () => {
 		const { backend, start, withUrl } = setup();
 		let token = "token-1";
 		const queryDataFactory = vi.fn(() => ({ token }));
-		await lastValueFrom(connection.connect(queryDataFactory));
+		await connection.connect({ data: queryDataFactory });
 		const initialFactoryCalls = queryDataFactory.mock.calls.length;
 
 		token = "token-2";
@@ -113,7 +113,7 @@ describe("HubConnection - clean close", () => {
 				retry: { customStrategy: () => 100 },
 			},
 		});
-		await lastValueFrom(connection.connect());
+		await connection.connect();
 		expect(accessTokenFactory).toHaveBeenCalledTimes(1);
 		expect(negotiate.mock.lastCall?.[0].headers?.Authorization).toBe("Bearer token-1");
 
@@ -128,7 +128,7 @@ describe("HubConnection - clean close", () => {
 
 	it.each([undefined, false])("should leave a clean close disconnected when the option is %s", async enabled => {
 		const { backend, start } = setup({ reconnectOnCleanClose: enabled });
-		await lastValueFrom(connection.connect());
+		await connection.connect();
 
 		backend.disconnect();
 		await vi.advanceTimersByTimeAsync(20000);
@@ -148,9 +148,9 @@ describe("HubConnection - clean close", () => {
 
 	it("should not reconnect after a user disconnect, including a late close callback", async () => {
 		const { backend, start } = setup();
-		await lastValueFrom(connection.connect());
+		await connection.connect();
 
-		await lastValueFrom(connection.disconnect());
+		await connection.disconnect();
 		backend.disconnect();
 		await vi.advanceTimersByTimeAsync(20000);
 
@@ -160,7 +160,7 @@ describe("HubConnection - clean close", () => {
 
 	it("should cancel a pending reconnect when disposed", async () => {
 		const { backend, start } = setup();
-		await lastValueFrom(connection.connect());
+		await connection.connect();
 
 		backend.disconnect();
 		connection.dispose();
@@ -171,7 +171,7 @@ describe("HubConnection - clean close", () => {
 
 	it.each([undefined, true])("should keep reconnecting error closes when the option is %s", async enabled => {
 		const { backend, start } = setup({ reconnectOnCleanClose: enabled });
-		await lastValueFrom(connection.connect());
+		await connection.connect();
 
 		backend.disconnect(new Error("Transport failed"));
 		expect(connection.connectionState.reason).toBe("error");
@@ -185,10 +185,14 @@ describe("HubConnection - clean close", () => {
 		"should reset backoff and attempts after each successful reconnect with close error %s",
 		async error => {
 			const { backend, start } = setup();
-			await lastValueFrom(connection.connect());
-			const connect = connection.connect.bind(connection);
+			await connection.connect();
 			const reconnected = vi.fn();
-			vi.spyOn(connection, "connect").mockImplementation(data => connect(data).pipe(tap({ complete: reconnected })));
+			connection.connectionState$
+				.pipe(
+					skip(1),
+					filter(state => state.status === ConnectionStatus.connected),
+				)
+				.subscribe(reconnected);
 
 			for (let index = 0; index < 4; index++) {
 				backend.disconnect(error);
@@ -204,7 +208,7 @@ describe("HubConnection - clean close", () => {
 
 	it.each([undefined, new Error("Transport failed")])("should recover exhausted start retries after a server close with error %s", async error => {
 		const { backend, start } = setup();
-		await lastValueFrom(connection.connect());
+		await connection.connect();
 		start.mockRejectedValue(new Error("Server unavailable"));
 
 		backend.disconnect(error);
@@ -224,7 +228,7 @@ describe("HubConnection - clean close", () => {
 
 	it("should recover after close callbacks exhaust the close retry budget", async () => {
 		const { backend, start } = setup();
-		await lastValueFrom(connection.connect());
+		await connection.connect();
 
 		for (let index = 0; index < 4; index++) {
 			backend.disconnect(index === 1 ? new Error("Transport failed") : undefined);
@@ -240,7 +244,7 @@ describe("HubConnection - clean close", () => {
 
 	it.each(["pending", "exhausted"])("should cancel %s retries when the user disconnects", async phase => {
 		const { backend, start } = setup();
-		await lastValueFrom(connection.connect());
+		await connection.connect();
 		start.mockRejectedValue(new Error("Server unavailable"));
 		backend.disconnect();
 		if (phase === "exhausted") {
@@ -248,7 +252,7 @@ describe("HubConnection - clean close", () => {
 		}
 		const startsBeforeDisconnect = start.mock.calls.length;
 
-		await lastValueFrom(connection.disconnect());
+		await connection.disconnect();
 		backend.disconnect(); // A late callback must not restore connection intent.
 		await vi.advanceTimersByTimeAsync(20000);
 
@@ -258,7 +262,7 @@ describe("HubConnection - clean close", () => {
 
 	it("should use new data when setData runs during a pending clean-close retry", async () => {
 		const { backend, start, withUrl } = setup();
-		await lastValueFrom(connection.connect());
+		await connection.connect();
 		backend.disconnect();
 		await vi.advanceTimersByTimeAsync(50);
 
@@ -272,7 +276,7 @@ describe("HubConnection - clean close", () => {
 
 	it("should finish the running reconnect when a second clean close arrives", async () => {
 		const { backend, start } = setup();
-		await lastValueFrom(connection.connect());
+		await connection.connect();
 		let finishStart!: () => void;
 		start.mockImplementationOnce(
 			() =>
@@ -295,7 +299,7 @@ describe("HubConnection - clean close", () => {
 
 	it("should rebuild once when setData stops a wanted connection, even with no retry delay", async () => {
 		const { start, withUrl } = setup({ retry: { customStrategy: () => 0 } });
-		await lastValueFrom(connection.connect());
+		await connection.connect();
 		const queryDataFactory = vi.fn(() => ({ token: "token-2" }));
 
 		connection.setData(queryDataFactory);

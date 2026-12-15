@@ -42,19 +42,18 @@ export class HubConnectionFactory {
 		}
 	}
 
-	/** Opens every connection; a start failure shows in each hub's `connectionState`. */
-	connectAll(): void {
-		for (const hub of Object.values(this.#hubConnections)) {
-			// connect() is cold; its retry-limit error is already reported through connectionState.
-			hub.connect().subscribe({ error: () => undefined });
-		}
+	/**
+	 * Connects every hub; resolves once all are connected, or rejects with the first failure.
+	 * Fire-and-forget calls are safe: the rejection is marked handled, and each failure also shows in that hub's `connectionState`.
+	 */
+	connectAll(): Promise<void> {
+		const all = Promise.all(Object.values(this.#hubConnections).map(hub => hub.connect())).then(() => undefined);
+		all.catch(() => undefined);
+		return all;
 	}
 
-	/** Closes every connection and cancels pending retries. */
-	disconnectAll(): void {
-		for (const hub of Object.values(this.#hubConnections)) {
-			// The desired-status change does the work, so no subscriber is needed.
-			hub.disconnect();
-		}
+	/** Disconnects every hub, cancelling pending retries; resolves once all are disconnected. */
+	async disconnectAll(): Promise<void> {
+		await Promise.all(Object.values(this.#hubConnections).map(hub => hub.disconnect()));
 	}
 }

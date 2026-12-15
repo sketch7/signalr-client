@@ -6,6 +6,8 @@ import {
 } from "@microsoft/signalr";
 import {
 	from,
+	firstValueFrom,
+	lastValueFrom,
 	BehaviorSubject,
 	Observable,
 	timer,
@@ -32,6 +34,7 @@ import {
 import {
 	type ConnectionState,
 	ConnectionStatus,
+	type ConnectOptions,
 	type HubConnectionOptions,
 	type ReconnectionStrategyOptions,
 	type InternalConnectionStatus,
@@ -171,7 +174,29 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 		[desiredDisconnected$, reconnectOnDisconnect$, connection$].forEach((x: Observable<unknown>) => x.subscribe());
 	}
 
-	connect(data?: () => Record<string, string>): Observable<void> {
+	/**
+	 * Connects and resolves once connected, or at once when already connected; a connect already in progress is awaited.
+	 * Rejects with `Error(errorCodes.retryLimitsReached)` when start retries run out.
+	 * Resolves without connecting when `disconnect()` cancels it.
+	 */
+	connect({ data }: ConnectOptions = {}): Promise<void> {
+		const inProgress = this.#connectionStateSubject$.value.status !== ConnectionStatus.disconnected;
+		const connect$ = this.#connect$(data).pipe(switchMap(() => (inProgress ? this.#untilConnectSettles$() : emptyNext())));
+		const promise = lastValueFrom(connect$, { defaultValue: undefined });
+		// Callers who await still get the rejection; fire-and-forget callers get no unhandled rejection.
+		promise.catch(() => undefined);
+		return promise;
+	}
+
+	/** Disconnects, cancelling pending retries, and resolves once disconnected. */
+	disconnect(): Promise<void> {
+		this.#desiredStatusSubject$.next(DesiredConnectionStatus.disconnected);
+		// filter, not first: after dispose the completed state must resolve, not reject with EmptyError.
+		const disconnected$ = this.connectionState$.pipe(filter(state => state.status !== ConnectionStatus.connected));
+		return firstValueFrom(disconnected$, { defaultValue: undefined }).then(() => undefined);
+	}
+
+	#connect$(data?: () => Record<string, string>): Observable<void> {
 		this.#desiredStatusSubject$.next(DesiredConnectionStatus.connected);
 		if (this.#connectionStateSubject$.value.status !== ConnectionStatus.disconnected) {
 			this.#logger.log(LogLevel.Warning, `${this.#source} session already connecting/connected`);
@@ -194,11 +219,6 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 			),
 			switchMap(() => this.#openConnection()),
 		);
-	}
-
-	disconnect(): Observable<void> {
-		this.#desiredStatusSubject$.next(DesiredConnectionStatus.disconnected);
-		return this.#untilDisconnects$();
 	}
 
 	setData(getData: () => Record<string, string>): void {
@@ -239,7 +259,7 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 					.pipe(
 						delay(1), // workaround - when connection disconnects, stream errors fires before `signalr.onClose`
 						filter(() => this.#internalConnStatus$.value === "connected"),
-						switchMap(() => this.#sendUntyped("StreamUnsubscribe", methodName, ...args)),
+						switchMap(() => this.#hubConnection.send("StreamUnsubscribe", methodName, ...args)),
 					)
 					.subscribe();
 			};
@@ -248,27 +268,23 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 		return this.#activateStreamWithRetry(stream$);
 	}
 
-	/** Sends a method call without waiting for a server result. */
-	send<TName extends HubMethodName<THub>>(methodName: TName, ...args: HubMethodArgs<THub, TName>): Observable<void> {
-		return this.#sendUntyped(methodName, ...args);
+	/** Sends a method call at once and resolves when sent, without waiting for a server result. */
+	send<TName extends HubMethodName<THub>>(methodName: TName, ...args: HubMethodArgs<THub, TName>): Promise<void> {
+		return this.#hubConnection.send(methodName, ...args);
 	}
 
-	/** Invokes a server method and emits its awaited result. */
-	invoke<TName extends HubMethodName<THub>>(methodName: TName, ...args: HubMethodArgs<THub, TName>): Observable<HubMethodResult<THub, TName>> {
-		return from(this.#hubConnection.invoke<HubMethodResult<THub, TName>>(methodName, ...args));
+	/** Invokes a server method at once and resolves with its result. */
+	invoke<TName extends HubMethodName<THub>>(methodName: TName, ...args: HubMethodArgs<THub, TName>): Promise<HubMethodResult<THub, TName>> {
+		return this.#hubConnection.invoke<HubMethodResult<THub, TName>>(methodName, ...args);
 	}
 
 	dispose(): void {
-		this.disconnect();
+		void this.disconnect();
 		this.#desiredStatusSubject$.complete();
 		this.#connectionStateSubject$.complete();
 		this.#internalConnStatus$.complete();
 		this.#destroy$.next();
 		this.#destroy$.complete();
-	}
-
-	#sendUntyped(methodName: string, ...args: unknown[]): Observable<void> {
-		return from(this.#hubConnection.send(methodName, ...args));
 	}
 
 	#disconnectNative(): Observable<void> {
@@ -284,10 +300,21 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 		);
 	}
 
-	#untilDisconnects$(): Observable<void> {
+	/** Waits for an in-progress connect: completes once connected or cancelled by a disconnect, errors when retries run out. */
+	#untilConnectSettles$(): Observable<void> {
 		return this.connectionState$.pipe(
-			first(state => state.status !== ConnectionStatus.connected),
-			map(() => undefined),
+			// A retry's rebuild can briefly report disconnected, so settle only on these.
+			first(
+				state =>
+					state.status === ConnectionStatus.connected ||
+					state.reason === errorCodes.retryLimitsReached ||
+					this.#desiredStatusSubject$.value === DesiredConnectionStatus.disconnected,
+			),
+			map(state => {
+				if (state.reason === errorCodes.retryLimitsReached) {
+					throw new Error(errorCodes.retryLimitsReached);
+				}
+			}),
 		);
 	}
 
@@ -402,7 +429,7 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 				const nextRetryMs = getReconnectionDelay(this.#retry, retryCount);
 				const delay$ = nextRetryMs ? timer(nextRetryMs).pipe(map(() => undefined)) : emptyNext();
 				return delay$.pipe(
-					switchMap(() => this.connect()),
+					switchMap(() => this.#connect$()),
 					// Keep listening for recovery after a failed batch of start retries.
 					catchError(() => EMPTY),
 					takeUntil(this.#untilDesiredDisconnects$()),
