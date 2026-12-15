@@ -143,13 +143,10 @@ describe("HubConnection Specs", () => {
 								const connect$ = SUT.connect();
 								const state$ = SUT.connectionState$.pipe(
 									first(),
-									tap(x => console.warn(">>>> [spec] disconnect", x)),
 									delay(2), // wait first try
 									switchMap(() => SUT.disconnect()),
-									tap(x => console.warn(">>>> [spec] disconnected", x)),
 									delay(50), // ensure there are no pending connects
 									withLatestFrom(SUT.connectionState$, (_x, y) => y),
-									tap(x => console.warn(">>>> [spec] after delay", x)),
 									tap(state => {
 										expect(state.status).toBe(ConnectionStatus.disconnected);
 										expect(hubStartSpy).toHaveBeenCalledTimes(1);

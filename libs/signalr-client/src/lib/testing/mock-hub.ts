@@ -19,7 +19,6 @@ export class MockSignalRHubConnectionBuilder {
 	private _lastHub: MockSignalRHubConnection | undefined;
 
 	build(): MockSignalRHubConnection {
-		// console.info(">> [connectionBuilder] build");
 		// todo: find way to validate whether its the same hub key so it wont get misused
 		const hub = this._lastHub || new MockSignalRHubConnection();
 		this._lastHub = hub;
@@ -43,19 +42,15 @@ export class MockSignalRHubConnection {
 	backend = new MockSignalRHubBackend(this);
 
 	start(): Promise<void> {
-		// console.log(">> [mock conn] start");
-		// return new Promise(resolve => setTimeout(resolve, 100));
 		return Promise.resolve();
 	}
 
 	stop(): Promise<void> {
-		// console.log(">> [mock conn] stop");
 		this.backend.disconnect(); // todo: should we delay this so its more realistic?
 		return Promise.resolve();
 	}
 
 	onclose(cb: (err?: Error) => void): void {
-		// console.log(">> [mock conn] onclose");
 		this.backend.registerOnclose(cb);
 	}
 }
