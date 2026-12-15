@@ -3,8 +3,8 @@
 `sketch7/signalr-client` publishes `@ssv/signalr-client`, a framework-agnostic RxJS wrapper around
 `@microsoft/signalr`: keyed hub connections, typed hub contracts, connection state, query-string data, and
 reconnection strategies. It carries no Arcane domain knowledge. Its consumers are mostly the Arcane Angular
-apps (`sketch7.arcane.cosmowrench`, `sketch7.arcane.blueprint.client`, wrapped there by `@arcane/ngx.store`'s
-`StoreHubClient`) plus the `sketch7/orleans-heroes` sample, from npm or via sibling source linking.
+apps (`sketch7.arcane.cosmowrench` and `sketch7.arcane.blueprint.client`, where each app's hub client extends
+`@arcane/ngx.store`'s `StoreHubClient` and owns the connection) plus the `sketch7/orleans-heroes` sample, from npm or via sibling source linking.
 
 The library lives in `libs/signalr-client` inside an Nx 24 pnpm workspace. The root package is private and
 holds tooling only.
@@ -109,7 +109,7 @@ libs/signalr-client/
 - `hub-connection.types.spec.ts` holds compile-time type tests (`expectTypeOf`, `@ts-expect-error`) inside
   functions that never run; `tsc` in the test target is what checks them. Add a case there for every typing
   change, including the negative cases.
-- Runtime specs use two patterns:
+- Runtime specs use two patterns (consumer apps usually stub `HubConnectionFactory` instead; see `libs/signalr-client/docs/testing.md`):
   - `vi.mock("@microsoft/signalr")` plus `MockSignalRHubConnectionBuilder` for connection lifecycle, retries,
     and server closes (`backend.disconnect(err?)`). The mock implements only `start`, `stop`, and `onclose`.
   - Spies on the real native connection via `configureSignalRHubConnection` for events, `send`, `invoke`, and

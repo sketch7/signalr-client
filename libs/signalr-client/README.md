@@ -87,14 +87,16 @@ See [streams](./docs/streams.md).
 
 ## Testing
 
-- Use when: unit-testing code that creates connections without a real server.
+- Use when: unit-testing code that uses connections without a real server.
 - Avoid when: you need a running hub; use an integration test.
 
 ```ts
-import { MockSignalRHubConnectionBuilder } from "@ssv/signalr-client/testing";
+TestBed.configureTestingModule({
+  providers: [HeroHubClient, { provide: HubConnectionFactory, useValue: { create: vi.fn(), get: () => connection } }],
+});
 ```
 
-See [testing](./docs/testing.md).
+See [testing](./docs/testing.md) for factory stubs, native connection spies, and the `/testing` mock builder.
 
 ## Links
 

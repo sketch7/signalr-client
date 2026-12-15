@@ -76,6 +76,7 @@ hub.disconnect().subscribe(); // on logout: cancels pending retries
 ```
 
 - `connect()` is lazy: nothing opens until it is subscribed. Unsubscribing from it does **not** disconnect; call `disconnect()`.
+- With `retry.maximumAttempts` set, `connect()` errors with `error.retry-limits-reached` once start retries run out; handle the error.
 - The data function runs on every reconnect and merges over `defaultData` into the query string. Read the current token inside it; never capture a token value.
 - `setData(fn)` rebuilds the connection and reconnects only if it was connected. Each call rebuilds, even with unchanged data.
 - `on` and `stream` wait for `connected` and resubscribe after reconnects, so subscribe any time. `send` and `invoke` hit the native connection at once and error while disconnected: gate them on `connectionState$` or call them after `connect()` emits.
@@ -115,7 +116,24 @@ configureSignalRHubConnection: native => {
 
 ## Test with Vitest
 
-Spy on the real native connection through `configureSignalRHubConnection`; this covers events, `send`, `invoke`, and `stream`:
+In app code, stub `HubConnectionFactory` through DI and assert on what the code passes to it. This is how the Arcane apps test their hub clients:
+
+```ts
+const connection = {
+  connectionState$: NEVER,
+  connect: vi.fn((_getData?: () => Record<string, string>) => of(undefined)),
+  disconnect: vi.fn(() => of(undefined)),
+};
+const hubFactory = { create: vi.fn(), get: () => connection };
+TestBed.configureTestingModule({
+  providers: [AppHubClient, { provide: HubConnectionFactory, useValue: hubFactory }],
+});
+
+expect(hubFactory.create.mock.lastCall![0].options.reconnectOnCleanClose).toBe(true);
+expect(connection.connect.mock.lastCall![0]!().token).toBe("token-1"); // data runs per attempt
+```
+
+To test a real `HubConnection` you construct yourself, spy on the native connection through `configureSignalRHubConnection`. This covers events, `send`, `invoke`, and `stream`:
 
 ```ts
 const handlers = new Map<string, (...args: unknown[]) => void>();
@@ -134,22 +152,7 @@ await lastValueFrom(hub.connect());
 handlers.get("HeroChanged")!({ payload: { id: "1", name: "Rexxar" } });
 ```
 
-For connection lifecycle only (connect, retries, server closes), use the `/testing` mock builder:
-
-```ts
-import * as signalr from "@microsoft/signalr";
-import { MockSignalRHubConnectionBuilder } from "@ssv/signalr-client/testing";
-
-vi.mock("@microsoft/signalr");
-const builder = new MockSignalRHubConnectionBuilder();
-vi.mocked(signalr.HubConnectionBuilder).mockImplementation(function () {
-  return builder as unknown as signalr.HubConnectionBuilder;
-});
-const hub = new HubConnection({ key: "app", endpointUri: "/app" });
-builder.getBackend().disconnect(new Error("boom")); // error close; disconnect() = clean close
-```
-
-The mock connection implements only `start`, `stop`, and `onclose`, and the builder has no `withHubProtocol`. Use one builder per connection.
+`@ssv/signalr-client/testing` exports `MockSignalRHubConnectionBuilder` for the library's own lifecycle specs: it needs `vi.mock("@microsoft/signalr")` to reach the library's import, and its connection implements only `start`, `stop`, and `onclose`. Prefer the two patterns above in apps. See `libs/signalr-client/docs/testing.md` in `sketch7/signalr-client` for details.
 
 ## Link a local checkout
 
@@ -176,4 +179,5 @@ See `arcane-ngx-workspace-linking` for the full Arcane linking setup.
 - Mixing named events and a template-literal index signature in one object type (TS2411).
 - Capturing a token in `defaultData`/`connect` data instead of reading it on each call.
 - Expecting `factory.connectAll()` to open connections: it does not subscribe to `connect()`. Connect each hub explicitly.
-- Using the mock builder for `on`/`invoke` tests; it has no handlers. Spy on the native connection instead.
+- Using the mock builder for `on`/`invoke` tests; it has no handlers. Stub the factory or spy on the native connection.
+- Subscribing to `connect()` without an error handler while `retry.maximumAttempts` is set: it errors with `error.retry-limits-reached` when start retries run out.

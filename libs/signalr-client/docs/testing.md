@@ -1,6 +1,39 @@
 # Testing
 
 ```ts
+const connection = {
+  connectionState$: NEVER,
+  connect: vi.fn((_getData?: () => Record<string, string>) => of(undefined)),
+  disconnect: vi.fn(() => of(undefined)),
+  on: vi.fn(() => of({ id: "1", name: "Rexxar" })),
+};
+const factory = { create: vi.fn(), get: () => connection };
+
+TestBed.configureTestingModule({
+  providers: [HeroHubClient, { provide: HubConnectionFactory, useValue: factory }],
+});
+```
+
+## Stub the factory
+
+- Use when: testing app code that creates or uses connections, such as a hub client service.
+- Avoid when: testing the library's own connection behavior.
+
+Stub only the members the code under test calls. Assert on what it passed in:
+
+```ts
+expect(factory.create.mock.lastCall![0].options.reconnectOnCleanClose).toBe(true);
+expect(connection.connect.mock.lastCall![0]!().token).toBe("token-1"); // data runs per attempt
+```
+
+## Spy on the native connection
+
+- Use when: testing a real `HubConnection` with events, `send`, `invoke`, or `stream`, without a server.
+- Avoid when: the connection is created inside code you can't pass options to; stub the factory instead.
+
+`configureSignalRHubConnection` receives each native connection before it starts, so spies stay in place across rebuilds. Use an absolute `endpointUri` when tests run in Node.
+
+```ts
 import { HubConnection } from "@ssv/signalr-client";
 
 const handlers = new Map<string, (...args: unknown[]) => void>();
@@ -12,6 +45,7 @@ const hub = new HubConnection<HeroHub>({
     vi.spyOn(native, "stop").mockResolvedValue();
     vi.spyOn(native, "on").mockImplementation((name, handler) => void handlers.set(name, handler));
     vi.spyOn(native, "off").mockImplementation(name => void handlers.delete(name));
+    vi.spyOn(native, "invoke").mockResolvedValue({ id: "1", name: "Rexxar" });
   },
 });
 await lastValueFrom(hub.connect());
@@ -22,24 +56,9 @@ handlers.get("HeroChanged")!({ id: "1", name: "Rexxar" });
 expect(next).toHaveBeenCalledWith({ id: "1", name: "Rexxar" });
 ```
 
-## Spy on the native connection
-
-- Use when: testing events, `send`, `invoke`, or `stream` without a server.
-- Avoid when: you only need connection state; the mock builder below is shorter.
-
-`configureSignalRHubConnection` receives each real native connection before it starts, so spies stay in place across rebuilds. Use an absolute `endpointUri` when tests run in Node.
-
-```ts
-configureSignalRHubConnection: native => {
-  vi.spyOn(native, "start").mockResolvedValue();
-  vi.spyOn(native, "invoke").mockResolvedValue({ id: "1", name: "Rexxar" });
-  vi.spyOn(native, "send").mockResolvedValue();
-},
-```
-
 ## Mock connection builder
 
-- Use when: testing connect, disconnect, retries, and server closes.
+- Use when: testing connect, disconnect, retries, and server closes of a real `HubConnection`.
 - Avoid when: the code under test calls `on`, `send`, `invoke`, or `stream`; the mock connection implements only `start`, `stop`, and `onclose`.
 
 ```ts
@@ -61,7 +80,7 @@ backend.disconnect(new Error("server crashed")); // error close
 backend.disconnect(); // clean close
 ```
 
+- This is how the library tests itself. `vi.mock` must reach the library's own `@microsoft/signalr` import, which happens when the library is loaded through Vitest's transform rather than as an external dependency.
 - The builder returns the same mock connection for every build; use one builder per connection.
 - `getBackend()` throws until a connection is built, which happens when the `HubConnection` is created.
-- `vi.mock` must reach the library's own `@microsoft/signalr` import. If it has no effect, the library is being loaded outside Vitest's transform; inline it in Vitest's dependency config.
 - The mock builder has no `withHubProtocol`, so don't combine it with the `protocol` option.

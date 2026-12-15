@@ -14,6 +14,7 @@ hub.disconnect().subscribe();
 
 - `connect()` is lazy: subscribe to it to open the connection. It emits once connected, and emits at once with a warning when already connecting or connected.
 - Unsubscribing from `connect()` does not close the connection; call `disconnect()`.
+- With `retry.maximumAttempts` set, `connect()` errors with `error.retry-limits-reached` when start retries run out. Pass an error handler, or the error goes unhandled.
 - `disconnect()` cancels pending retries and emits once the connection is no longer connected.
 - `factory.remove(key)` and `hub.dispose()` disconnect and complete the connection's observables; a disposed connection cannot reconnect.
 - `on` and `stream` wait for `connected` and resubscribe after a reconnect, so subscribe to them in any order. `send` and `invoke` call the native connection at once and error while disconnected.
