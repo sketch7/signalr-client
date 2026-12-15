@@ -1,12 +1,5 @@
 {
   "skills": {
-    "arcane-agent-skills": {
-      "commit": "c52bed7548b66f2e4428322fd06c3c8b7e730721",
-      "computedHash": "f1c3993fe1f495d50328e7687134badd6c54cdab62e7209e99b654d1340d5df7",
-      "skillPath": "skills/arcane-agent-skills/SKILL.md",
-      "source": "sketch7/arcane.archives",
-      "sourceType": "github"
-    },
     "arcane-branch-review": {
       "commit": "c52bed7548b66f2e4428322fd06c3c8b7e730721",
       "computedHash": "dfc873d8c197fc12c93528fa44b11fddbd3c418c98e2c961d663e0a152a55b8f",
