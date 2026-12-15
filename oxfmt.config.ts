@@ -24,8 +24,10 @@ export default defineConfig({
 		".superpowers",
 		".codebase-memory",
 		".worktrees",
+		// Installed skills are managed by the Skills CLI; only the authored skill is formatted.
 		".agents/skills/*",
-		"!.agents/skills/arcane-*",
+		"!.agents/skills/ssv-signalr-client",
+		"skills-lock.json",
 	],
 	overrides: [
 		{

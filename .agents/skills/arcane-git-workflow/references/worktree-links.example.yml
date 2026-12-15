@@ -1,0 +1,12 @@
+version: 1
+links:
+  # The target is resolved from the real checkout root.
+  # The alias is resolved from each nested worktree root.
+  - alias: ../sketch7.arcane.hexgate
+    target: ../sketch7.arcane.hexgate
+    required: true
+
+  # Use a second alias when a project reference goes up two levels from the worktree.
+  - alias: ../../sketch7.arcane.dotnet
+    target: ../sketch7.arcane.dotnet
+    required: false

@@ -1,0 +1,83 @@
+{
+  "skills": {
+    "arcane-agent-skills": {
+      "commit": "c52bed7548b66f2e4428322fd06c3c8b7e730721",
+      "computedHash": "f1c3993fe1f495d50328e7687134badd6c54cdab62e7209e99b654d1340d5df7",
+      "skillPath": "skills/arcane-agent-skills/SKILL.md",
+      "source": "sketch7/arcane.archives",
+      "sourceType": "github"
+    },
+    "arcane-branch-review": {
+      "commit": "c52bed7548b66f2e4428322fd06c3c8b7e730721",
+      "computedHash": "dfc873d8c197fc12c93528fa44b11fddbd3c418c98e2c961d663e0a152a55b8f",
+      "skillPath": "skills/arcane-branch-review/SKILL.md",
+      "source": "sketch7/arcane.archives",
+      "sourceType": "github"
+    },
+    "arcane-ci-cd-workflows": {
+      "commit": "c52bed7548b66f2e4428322fd06c3c8b7e730721",
+      "computedHash": "72f491b2218d584da5972a064b6417e619f0d3bd157f95333f1e161ebed154ea",
+      "skillPath": "skills/arcane-ci-cd-workflows/SKILL.md",
+      "source": "sketch7/arcane.archives",
+      "sourceType": "github"
+    },
+    "arcane-conventional-commit": {
+      "commit": "c52bed7548b66f2e4428322fd06c3c8b7e730721",
+      "computedHash": "01606b6bc5eb52dd36c098f4e3f12bbf477aec93e57daca4dc54232f23fa85cf",
+      "skillPath": "skills/arcane-conventional-commit/SKILL.md",
+      "source": "sketch7/arcane.archives",
+      "sourceType": "github"
+    },
+    "arcane-dev-loop": {
+      "commit": "c52bed7548b66f2e4428322fd06c3c8b7e730721",
+      "computedHash": "8e1129443396a3ac61f69d3385f4f020697ae6c8c8e73d467d58b23e793555e4",
+      "skillPath": "skills/arcane-dev-loop/SKILL.md",
+      "source": "sketch7/arcane.archives",
+      "sourceType": "github"
+    },
+    "arcane-docs-style": {
+      "commit": "c52bed7548b66f2e4428322fd06c3c8b7e730721",
+      "computedHash": "b494d91db22df042a47c624df014d261b24d2fcdc17ce0c9eaa12d792eb1ac4a",
+      "skillPath": "skills/arcane-docs-style/SKILL.md",
+      "source": "sketch7/arcane.archives",
+      "sourceType": "github"
+    },
+    "arcane-git-workflow": {
+      "commit": "c52bed7548b66f2e4428322fd06c3c8b7e730721",
+      "computedHash": "e29d28c3f96bec8f8ac20ad29e9f08ae06bb8ee464296fd65ed68633df44e4ae",
+      "skillPath": "skills/arcane-git-workflow/SKILL.md",
+      "source": "sketch7/arcane.archives",
+      "sourceType": "github"
+    },
+    "arcane-testing-principles": {
+      "commit": "c52bed7548b66f2e4428322fd06c3c8b7e730721",
+      "computedHash": "5be7be1b16f235dc5a8709e1e855914ea2d36a7217c3013f6fa2361d55ea6e2b",
+      "skillPath": "skills/arcane-testing-principles/SKILL.md",
+      "source": "sketch7/arcane.archives",
+      "sourceType": "github"
+    },
+    "arcane-ts": {
+      "commit": "c52bed7548b66f2e4428322fd06c3c8b7e730721",
+      "computedHash": "85de3e907480a0447a6a8d6be98452f8b5a25694f68635c124037d5d72d8ad62",
+      "skillPath": "skills/arcane-ts/SKILL.md",
+      "source": "sketch7/arcane.archives",
+      "sourceType": "github"
+    },
+    "typescript-advanced-types": {
+      "commit": "ec7a90c03fcb6a453bf79e14de611b23d04c1c53",
+      "computedHash": "4ec5abb7c8d48abd6dfea0c4acd9816b5e114ac4c8da9be0fdac68bed92e9abf",
+      "skillPath": "plugins/javascript-typescript/skills/typescript-advanced-types/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github"
+    },
+    "vitest": {
+      "commit": "5a506a54ddf91b8acc0e7c0eb274458b4ec72635",
+      "computedHash": "04a6279b6a4fb458d360239a2cf5161ec4a8da8b9ab074fa8c0661381161cc2e",
+      "ref": "5a506a54ddf91b8acc0e7c0eb274458b4ec72635",
+      "skillPath": ".agents/skills/vitest/SKILL.md",
+      "source": "supabase/supabase",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
