@@ -130,25 +130,12 @@ After:
 factory.connectAll(); // every hub connects
 ```
 
-- `ConnectionStatus` and `DesiredConnectionStatus` are const objects with same-name string-literal union types instead of enums. Values are unchanged, `ConnectionStatus.connected` still works, and plain strings such as `"connected"` are now accepted. Members can no longer be used as types; use the literal instead.
-
-Before:
-
-```ts
-let status: ConnectionStatus.connected;
-```
-
-After:
-
-```ts
-let status: "connected"; // or typeof ConnectionStatus.connected
-```
-
 ### Features
 
 - Add opt-in reconnection after clean server closes.
 - Expose the desired status read-only (`desiredStatus`, `desiredStatus$`).
 - Export `ConnectionStateReason`.
+- `ConnectionStatus` and `DesiredConnectionStatus` are const objects with same-name string-literal union types instead of enums, so plain strings such as `"connected"` are accepted alongside `ConnectionStatus.connected`. Members can no longer be used as types: write `"connected"` instead of the type `ConnectionStatus.connected`.
 
 ### Fixes
 
