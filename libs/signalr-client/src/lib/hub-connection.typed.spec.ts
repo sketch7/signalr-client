@@ -1,5 +1,6 @@
 import type { HubConnection as NativeHubConnection } from "@microsoft/signalr";
 import { lastValueFrom } from "rxjs";
+import type { MockInstance } from "vitest";
 
 import { HubConnection } from "./hub-connection";
 
@@ -21,6 +22,7 @@ interface HeroHub {
 describe("HubConnection - typed hubs", () => {
 	let connection: HubConnection<HeroHub>;
 	let native: NativeHubConnection;
+	let off: MockInstance<NativeHubConnection["off"]>;
 	const handlers = new Map<string, (...args: unknown[]) => void>();
 
 	beforeEach(async () => {
@@ -35,7 +37,7 @@ describe("HubConnection - typed hubs", () => {
 				vi.spyOn(hub, "on").mockImplementation((name, handler) => {
 					handlers.set(name, handler);
 				});
-				vi.spyOn(hub, "off").mockImplementation(name => {
+				off = vi.spyOn(hub, "off").mockImplementation(name => {
 					handlers.delete(name);
 				});
 			},
@@ -56,7 +58,7 @@ describe("HubConnection - typed hubs", () => {
 		handler(hero, 42);
 		expect(next).toHaveBeenCalledExactlyOnceWith(hero);
 		subscription.unsubscribe();
-		expect(native.off).toHaveBeenCalledExactlyOnceWith("HeroChanged", handler);
+		expect(off).toHaveBeenCalledExactlyOnceWith("HeroChanged", handler);
 	});
 
 	it("emits undefined for a zero-argument event", () => {
@@ -69,11 +71,11 @@ describe("HubConnection - typed hubs", () => {
 
 	it("passes method arguments to SignalR and emits the resolved invocation result", async () => {
 		const hero = { id: "1", name: "hero" };
-		vi.spyOn(native, "invoke").mockResolvedValue(hero);
-		vi.spyOn(native, "send").mockResolvedValue();
+		const invoke = vi.spyOn(native, "invoke").mockResolvedValue(hero);
+		const send = vi.spyOn(native, "send").mockResolvedValue();
 		expect(await lastValueFrom(connection.invoke("GetHero", "1"))).toBe(hero);
-		expect(native.invoke).toHaveBeenCalledExactlyOnceWith("GetHero", "1");
+		expect(invoke).toHaveBeenCalledExactlyOnceWith("GetHero", "1");
 		await lastValueFrom(connection.send("ChangeGroups", ["heroes"]));
-		expect(native.send).toHaveBeenCalledExactlyOnceWith("ChangeGroups", ["heroes"]);
+		expect(send).toHaveBeenCalledExactlyOnceWith("ChangeGroups", ["heroes"]);
 	});
 });
