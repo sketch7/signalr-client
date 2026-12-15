@@ -34,7 +34,7 @@ import {
 	DesiredConnectionStatus,
 } from "./hub-connection.model";
 import type {
-	HubDefinition,
+	HubDef,
 	UntypedHub,
 	HubEventName,
 	HubEventResult,
@@ -55,7 +55,7 @@ const connectedState = Object.freeze<ConnectionState>({ status: ConnectionStatus
 const connectingState = Object.freeze<ConnectionState>({ status: ConnectionStatus.connecting });
 
 // todo: rename HubClient?
-export class HubConnection<THub extends HubDefinition = UntypedHub> {
+export class HubConnection<THub extends HubDef = UntypedHub> {
 	get connectionState(): ConnectionState {
 		return this._connectionState$.value;
 	}

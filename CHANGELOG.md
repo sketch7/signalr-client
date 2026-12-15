@@ -8,7 +8,7 @@
 - Publish ESM only; use the main package or `@ssv/signalr-client/testing` exports instead of CommonJS files or legacy deep imports.
 - Require RxJS >=7.8.0 and @microsoft/signalr >=8.0.0.
 
-- Replace flat hub names and explicit `on<TResult>` / `invoke<TResult>` / `stream<TResult>` generics with a single hub contract containing optional `events`, `methods`, and `streams` sections. Arguments and results are inferred; omitted hub types use `unknown` results. `HubConnection<THub>` and `factory.get<THub>()` now require `THub extends HubDefinition`; replace `HubConnection<unknown>` with `HubConnection`. Internal `StreamUnsubscribe` is no longer added to public method names.
+- Replace flat hub names and explicit `on<TResult>` / `invoke<TResult>` / `stream<TResult>` generics with a single hub contract containing optional `events`, `methods`, and `streams` sections. Arguments and results are inferred; omitted hub types use `unknown` results. `HubConnection<THub>` and `factory.get<THub>()` now require `THub extends HubDef`; replace `HubConnection<unknown>` with `HubConnection`. Internal `StreamUnsubscribe` is no longer added to public method names.
 
 Before:
 

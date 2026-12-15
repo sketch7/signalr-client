@@ -78,10 +78,10 @@ Extends `@microsoft/signalr`'s `IHttpConnectionOptions`, including `accessTokenF
 
 This will retrieve a hub connection by Key.
 
-| Parameters | Type            | Default      | Required | Description        |
-| ---------- | --------------- | ------------ | -------- | ------------------ |
-| THub       | `HubDefinition` | `UntypedHub` | no       | Hub contract.      |
-| key        | `string`        | -            | yes      | Unique identifier. |
+| Parameters | Type     | Default      | Required | Description        |
+| ---------- | -------- | ------------ | -------- | ------------------ |
+| THub       | `HubDef` | `UntypedHub` | no       | Hub contract.      |
+| key        | `string` | -            | yes      | Unique identifier. |
 
 _Return_ `HubConnection<THub>`
 
@@ -175,9 +175,9 @@ hub.stream("HeroUpdates", "1"); // Observable<Hero>
 
 Each section is optional. Calls against a missing section are type errors. A section can use named handlers alone; combine specific events and a template-literal index signature with `&` to avoid TypeScript's strict parameter-variance conflict.
 
-`HubConnection<THub extends HubDefinition = UntypedHub>` and `factory.get<THub>(key)` use the same contract. Omitting the hub type selects `UntypedHub`: any string name, `unknown[]` arguments, and `unknown` results (`send` still returns `Observable<void>`). The factory binds your declared contract to the connection; it does not validate the server at runtime.
+`HubConnection<THub extends HubDef = UntypedHub>` and `factory.get<THub>(key)` use the same contract. Omitting the hub type selects `UntypedHub`: any string name, `unknown[]` arguments, and `unknown` results (`send` still returns `Observable<void>`). The factory binds your declared contract to the connection; it does not validate the server at runtime.
 
-The public hub types are `HubDefinition` and `UntypedHub`. Overloaded handlers resolve to the last overload for arguments and results.
+The public hub types are `HubDef` and `UntypedHub`. Overloaded handlers resolve to the last overload for arguments and results.
 
 ### Methods
 

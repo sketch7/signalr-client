@@ -13,4 +13,4 @@ export {
 } from "./hub-connection.model";
 
 export { VERSION } from "./version";
-export type { HubDefinition, UntypedHub } from "./hub-definition";
+export type { HubDef, UntypedHub } from "./hub-definition";
