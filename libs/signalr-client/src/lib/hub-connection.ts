@@ -180,12 +180,16 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 	 * Resolves without connecting when `disconnect()` cancels it.
 	 */
 	connect({ data, signal }: ConnectOptions = {}): Promise<void> {
-		if (signal?.aborted) {
-			return Promise.reject(signal.reason);
-		}
+		const promise = signal?.aborted ? Promise.reject(signal.reason) : this.#connectWithSignal(data, signal);
+		// Callers who await still get the rejection; fire-and-forget callers get no unhandled rejection.
+		promise.catch(() => undefined);
+		return promise;
+	}
+
+	#connectWithSignal(data: ConnectOptions["data"], signal: AbortSignal | undefined): Promise<void> {
 		const inProgress = this.#connectionStateSubject$.value.status !== ConnectionStatus.disconnected;
 		const connect$ = this.#connect$(data).pipe(switchMap(() => (inProgress ? this.#untilConnectSettles$() : emptyNext())));
-		const promise = new Promise<void>((resolve, reject) => {
+		return new Promise<void>((resolve, reject) => {
 			const onAbort = () => {
 				subscription.unsubscribe();
 				reject(signal!.reason);
@@ -197,9 +201,6 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 				.pipe(finalize(() => signal?.removeEventListener("abort", onAbort)))
 				.subscribe({ complete: resolve, error: reject });
 		});
-		// Callers who await still get the rejection; fire-and-forget callers get no unhandled rejection.
-		promise.catch(() => undefined);
-		return promise;
 	}
 
 	/** Disconnects, cancelling pending retries, and resolves once disconnected. */

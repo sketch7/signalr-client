@@ -137,6 +137,12 @@ describe("HubConnection - connect promise and abort", () => {
 			await expectNoUnhandledRejection();
 		});
 
+		it("should not raise one for a fire-and-forget connect with an already-aborted signal", async () => {
+			void SUT.connect({ signal: AbortSignal.abort() });
+
+			await expectNoUnhandledRejection();
+		});
+
 		it("should not raise one when reconnects after a server close run out of retries", async () => {
 			await SUT.connect();
 			start.mockRejectedValue(new Error("Server unavailable"));
