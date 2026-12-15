@@ -1,27 +1,28 @@
+import * as signalr from "@microsoft/signalr";
 import { lastValueFrom } from "rxjs";
-import { Mock, MockInstance } from "vitest";
+import type { Mock, MockInstance } from "vitest";
 
+import { HubConnection } from "./hub-connection";
 import { MockSignalRHubConnectionBuilder, MockSignalRHubBackend } from "./testing";
 import { createSUT, HeroHub } from "./testing/hub-connection.util";
-import { HubConnection } from "./hub-connection";
-
-import * as signalr from "@microsoft/signalr";
 
 // tslint:disable: no-consecutive-blank-lines
-describe("HubConnection - dispose Specs", () => {
+vi.mock("@microsoft/signalr");
 
+describe("HubConnection - dispose Specs", () => {
 	let SUT: HubConnection<HeroHub>;
 	let mockConnBuilder: MockSignalRHubConnectionBuilder;
 	let hubBackend: MockSignalRHubBackend;
-	let hubStopSpy: MockInstance<[], Promise<void>>;
+	let hubStopSpy: MockInstance<() => Promise<void>>;
 
 	beforeEach(() => {
 		mockConnBuilder = new MockSignalRHubConnectionBuilder();
-		(signalr.HubConnectionBuilder as unknown as Mock).mockImplementation(() => mockConnBuilder);
+		(signalr.HubConnectionBuilder as unknown as Mock).mockImplementation(function () {
+			return mockConnBuilder;
+		});
 	});
 
 	describe("given a connected connection", () => {
-
 		beforeEach(() => {
 			SUT = createSUT();
 			hubBackend = mockConnBuilder.getBackend();
@@ -33,11 +34,9 @@ describe("HubConnection - dispose Specs", () => {
 			SUT.dispose();
 			expect(hubStopSpy).toBeCalledTimes(1);
 		});
-
 	});
 
 	describe("given a disconnected connection", () => {
-
 		beforeEach(() => {
 			SUT = createSUT();
 			hubBackend = mockConnBuilder.getBackend();
@@ -47,13 +46,11 @@ describe("HubConnection - dispose Specs", () => {
 		it("should dispose correctly", () => {
 			const connStateComplete = vi.fn();
 			SUT.connectionState$.subscribe({
-				complete: connStateComplete
+				complete: connStateComplete,
 			});
 			SUT.dispose();
 			expect(hubStopSpy).not.toBeCalled();
 			expect(connStateComplete).toBeCalledTimes(1);
 		});
-
 	});
-
 });

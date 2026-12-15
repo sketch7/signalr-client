@@ -1,13 +1,9 @@
 export class MockSignalRHubBackend {
-
 	private _onclose: ((err?: Error) => void) | undefined;
 
-	constructor(
-		public connection: MockSignalRHubConnection
-	) {
-	}
+	constructor(public connection: MockSignalRHubConnection) {}
 
-	disconnect(err?: Error | undefined): void {
+	disconnect(err?: Error): void {
 		console.warn("[backend] trigger disconnect", err ? err.message : undefined);
 		if (this._onclose) {
 			this._onclose(err);
@@ -17,11 +13,9 @@ export class MockSignalRHubBackend {
 	registerOnclose(cb: (err?: Error) => void): void {
 		this._onclose = cb; // todo: handle multi
 	}
-
 }
 
 export class MockSignalRHubConnectionBuilder {
-
 	private _lastHub: MockSignalRHubConnection | undefined;
 
 	build(): MockSignalRHubConnection {
@@ -43,11 +37,9 @@ export class MockSignalRHubConnectionBuilder {
 		const hub = this._lastHub;
 		return hub.backend;
 	}
-
 }
 
 export class MockSignalRHubConnection {
-
 	backend = new MockSignalRHubBackend(this);
 
 	start(): Promise<void> {
@@ -84,5 +76,4 @@ export class MockSignalRHubConnection {
 	// off(methodName: any, method?: any) {
 	// 	throw new Error("Method not implemented.");
 	// }
-
 }

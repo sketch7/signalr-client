@@ -6,43 +6,23 @@
   "tags": [],
   "targets": {
     "build": {
-      "executor": "@nx/rollup:rollup",
-      "outputs": ["{options.outputPath}"],
-      "defaultConfiguration": "production",
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/dist"],
       "options": {
-        "main": "./src/index.ts",
-        "outputPath": "dist",
-        "tsConfig": "./tsconfig.lib.json",
-        "compiler": "tsc",
-        "project": "./package.json",
-        "format": ["cjs", "esm"],
-        "assets": [{
-          "glob": "./README.md",
-          "input": ".",
-          "output": "."
-        }]
-      },
-      "configurations": {
-        "production": {
-          "optimization": true,
-          "sourceMap": false,
-          "namedChunks": false,
-          "extractLicenses": true,
-          "vendorChunk": false
-        }
+        "command": "tsc -p tsconfig.lib.json --noEmit && tsdown"
       }
     },
     "lint": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "eslint src \"**/*.ts\" package.json"
+        "command": "oxlint --max-warnings 0"
       }
     },
     "test": {
       "executor": "nx:run-commands",
-      "outputs": ["{workspaceRoot}/coverage/signalr-client"],
+      "outputs": [],
       "options": {
-        "command": "vitest run --passWithNoTests --coverage.reportsDirectory=coverage/signalr-client"
+        "command": "tsc -p tsconfig.spec.json --noEmit && vitest run"
       }
     }
   }

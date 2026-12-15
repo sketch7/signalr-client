@@ -1,8 +1,5 @@
 import { HubConnection } from "../hub-connection";
-import { vi } from "vitest";
 import { ReconnectionStrategyOptions } from "../hub-connection.model";
-// jest.genMockFromModule("@microsoft/signalr");
-vi.mock("@microsoft/signalr");
 
 let nextUniqueId = 0;
 
@@ -17,7 +14,7 @@ export function createSUT(retryOptions: ReconnectionStrategyOptions = {}): HubCo
 	const retry = {
 		backOffStrategy: {
 			delayRetriesMs: 10,
-			maxDelayRetriesMs: 10
+			maxDelayRetriesMs: 10,
 		},
 		maximumAttempts: RETRY_MAXIMUM_ATTEMPTS,
 		autoReconnectRecoverInterval: AUTO_RECONNECT_RECOVER_INTERVAL,
@@ -29,7 +26,6 @@ export function createSUT(retryOptions: ReconnectionStrategyOptions = {}): HubCo
 		defaultData: () => ({ tenant: "kowalski", power: "2000" }),
 		options: {
 			retry,
-		}
+		},
 	});
 }
-

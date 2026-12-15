@@ -1,26 +1,26 @@
-import { HubConnection, IHttpConnectionOptions, IHubProtocol } from "@microsoft/signalr";
+import type { HubConnection, IHttpConnectionOptions, IHubProtocol } from "@microsoft/signalr";
 
-import { Dictionary } from "./utils/dictionary";
+import type { Dictionary } from "./utils/dictionary";
 
 export const errorCodes = {
-	retryLimitsReached: "error.retry-limits-reached"
+	retryLimitsReached: "error.retry-limits-reached",
 };
 
 export enum DesiredConnectionStatus {
 	disconnected = "disconnected",
-	connected = "connected"
+	connected = "connected",
 }
 
 export enum ConnectionStatus {
 	disconnected = "disconnected",
 	connecting = "connecting",
-	connected = "connected"
+	connected = "connected",
 }
 
 export enum InternalConnectionStatus {
 	disconnected = "disconnected",
 	ready = "ready",
-	connected = "connected"
+	connected = "connected",
 }
 
 export interface ConnectionState {

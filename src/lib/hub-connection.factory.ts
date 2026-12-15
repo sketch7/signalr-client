@@ -1,11 +1,10 @@
 import { HttpTransportType } from "@microsoft/signalr";
 
-import { Dictionary } from "./utils/dictionary";
-import { HubConnectionOptions } from "./hub-connection.model";
 import { HubConnection } from "./hub-connection";
+import type { HubConnectionOptions } from "./hub-connection.model";
+import type { Dictionary } from "./utils/dictionary";
 
 export class HubConnectionFactory {
-
 	private source = "HubConnectionFactory ::";
 	private hubConnections: Dictionary<HubConnection<unknown>> = {};
 
@@ -19,7 +18,7 @@ export class HubConnectionFactory {
 			}
 			if (!connectionOption.options) {
 				connectionOption.options = {
-					transport: HttpTransportType.WebSockets
+					transport: HttpTransportType.WebSockets,
 				};
 			} else if (!connectionOption.options.transport) {
 				connectionOption.options.transport = HttpTransportType.WebSockets;
@@ -47,7 +46,7 @@ export class HubConnectionFactory {
 	}
 
 	connectAll(): void {
-		// eslint-disable-next-line guard-for-in
+		// oxlint-disable-next-line guard-for-in
 		for (const hubKey in this.hubConnections) {
 			const hub = this.hubConnections[hubKey];
 			hub.connect();
@@ -55,11 +54,10 @@ export class HubConnectionFactory {
 	}
 
 	disconnectAll(): void {
-		// eslint-disable-next-line guard-for-in
+		// oxlint-disable-next-line guard-for-in
 		for (const hubKey in this.hubConnections) {
 			const hub = this.hubConnections[hubKey];
 			hub.disconnect();
 		}
 	}
-
 }

@@ -19,7 +19,6 @@ npm-debug.log
 .nx/self-healing
 .nx/migrate-runs
 .sass-cache/
-.eslintcache
 .angular
 *.log
 

@@ -3,6 +3,8 @@ autoInstallPeers: true
 shamefullyHoist: true
 nodeLinker: hoisted
 allowBuilds:
-  esbuild: true
-  es5-ext: false
   nx: true
+  tsdown: true
+permissions:
+  tsdown:
+    skills: false
