@@ -87,6 +87,8 @@ export interface HubConnectionOptions {
 export interface ConnectOptions {
 	/** Sets the query-string data for this and later connections, like `setData`. */
 	data?: () => Record<string, string>;
+	/** Cancels the connect: aborting acts like `disconnect()` and rejects with `signal.reason`. */
+	signal?: AbortSignal;
 }
 
 export interface ConnectionOptions extends IHttpConnectionOptions {

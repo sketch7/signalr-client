@@ -7,7 +7,7 @@ import {
 import {
 	from,
 	firstValueFrom,
-	lastValueFrom,
+	finalize,
 	BehaviorSubject,
 	Observable,
 	timer,
@@ -176,13 +176,27 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 
 	/**
 	 * Connects and resolves once connected, or at once when already connected; a connect already in progress is awaited.
-	 * Rejects with `Error(errorCodes.retryLimitsReached)` when start retries run out.
+	 * Rejects with `Error(errorCodes.retryLimitsReached)` when start retries run out, or with `signal.reason` when aborted.
 	 * Resolves without connecting when `disconnect()` cancels it.
 	 */
-	connect({ data }: ConnectOptions = {}): Promise<void> {
+	connect({ data, signal }: ConnectOptions = {}): Promise<void> {
+		if (signal?.aborted) {
+			return Promise.reject(signal.reason);
+		}
 		const inProgress = this.#connectionStateSubject$.value.status !== ConnectionStatus.disconnected;
 		const connect$ = this.#connect$(data).pipe(switchMap(() => (inProgress ? this.#untilConnectSettles$() : emptyNext())));
-		const promise = lastValueFrom(connect$, { defaultValue: undefined });
+		const promise = new Promise<void>((resolve, reject) => {
+			const onAbort = () => {
+				subscription.unsubscribe();
+				reject(signal!.reason);
+				// Reject before disconnecting, so the cancelled connect cannot resolve first.
+				void this.disconnect();
+			};
+			signal?.addEventListener("abort", onAbort, { once: true });
+			const subscription = connect$
+				.pipe(finalize(() => signal?.removeEventListener("abort", onAbort)))
+				.subscribe({ complete: resolve, error: reject });
+		});
 		// Callers who await still get the rejection; fire-and-forget callers get no unhandled rejection.
 		promise.catch(() => undefined);
 		return promise;

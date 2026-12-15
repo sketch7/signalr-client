@@ -52,7 +52,7 @@ function typedCalls(connection: HubConnection<AppHub>, factory: HubConnectionFac
 	expectTypeOf(connection.stream("HeroUpdates", "1")).toEqualTypeOf<Observable<Hero>>();
 	expectTypeOf(connection.stream("AsyncItems")).toEqualTypeOf<Observable<Hero>>();
 	expectTypeOf(factory.get<AppHub>("app")).toEqualTypeOf<HubConnection<AppHub>>();
-	expectTypeOf(connection.connect({ data: () => ({ tenant: "1" }) })).toEqualTypeOf<Promise<void>>();
+	expectTypeOf(connection.connect({ data: () => ({ tenant: "1" }), signal: AbortSignal.timeout(1) })).toEqualTypeOf<Promise<void>>();
 	expectTypeOf(connection.disconnect()).toEqualTypeOf<Promise<void>>();
 	expectTypeOf(factory.connectAll()).toEqualTypeOf<Promise<void>>();
 	expectTypeOf(factory.disconnectAll()).toEqualTypeOf<Promise<void>>();
