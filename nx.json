@@ -11,31 +11,26 @@
       "cache": true
     },
     "lint": {
-      "inputs": ["default", "{workspaceRoot}/.eslintrc.json", "{workspaceRoot}/.eslintignore"],
+      "inputs": ["default", "{workspaceRoot}/oxlint.config.ts", "{workspaceRoot}/tsconfig.json"],
       "cache": true
     },
     "nx-release-publish": {
       "dependsOn": ["build"],
       "options": {
-        "packageRoot": "dist",
+        "packageRoot": "{projectRoot}",
         "access": "public"
       }
     }
   },
   "namedInputs": {
     "default": ["{projectRoot}/**/*", "sharedGlobals"],
-    "production": [
-      "default",
-      "!{projectRoot}/.eslintrc.json",
-      "!{projectRoot}/**/?(*.)+(spec|test).[jt]s?(x)?(.snap)",
-      "!{projectRoot}/tsconfig.spec.json"
-    ],
+    "production": ["default", "!{projectRoot}/**/?(*.)+(spec|test).[jt]s?(x)?(.snap)", "!{projectRoot}/tsconfig.spec.json"],
     "sharedGlobals": []
   },
   "useInferencePlugins": false,
   "defaultBase": "main",
   "release": {
-    "projects": ["signalr-client"],
+    "projects": ["libs/*"],
     "version": {
       "preserveLocalDependencyProtocols": false,
       "versionActionsOptions": {

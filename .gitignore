@@ -19,7 +19,6 @@ npm-debug.log
 .nx/self-healing
 .nx/migrate-runs
 .sass-cache/
-.eslintcache
 .angular
 *.log
 
@@ -40,7 +39,7 @@ npm-debug.log
 .worktrees/
 .claude/worktrees
 .claude/settings.local.json
-# Skills CLI derived/machine-local output (regenerate with: npx skills experimental_install)
+# Skills CLI derived/machine-local output (regenerate with: npx skills install)
 .claude/skills/
 agent/
 .superpowers

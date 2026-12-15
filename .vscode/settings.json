@@ -1,5 +1,5 @@
 {
-	"cSpell.words": [
-		"signalr"
-	]
+  "cSpell.words": ["signalr"],
+  "editor.defaultFormatter": "oxc.oxc-vscode",
+  "editor.formatOnSave": true
 }
