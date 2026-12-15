@@ -114,6 +114,8 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 		this.key = connectionOption.key;
 		this.#source = `[${connectionOption.key}] HubConnection ::`;
 		this.#logger = createLogger(connectionOption.options?.logger);
+		// One logger for the library and SignalR's hub-level logs; the transport reads options.logger itself.
+		this.#connectionBuilder.configureLogging(this.#logger);
 
 		this.#retry = connectionOption.options?.retry ?? {};
 		this.#reconnectOnCleanClose = connectionOption.options?.reconnectOnCleanClose ?? false;

@@ -36,6 +36,17 @@ describe("HubConnection - logging", () => {
 		connection.dispose();
 	});
 
+	it("should route SignalR's hub-level logs to the ILogger in options.logger", async () => {
+		const logger = { log: vi.fn<ILogger["log"]>() };
+		const connection = new HubConnection({ key: "heroes", endpointUri: "http://127.0.0.1:1/heroes", options: { logger } });
+
+		void connection.connect();
+
+		await vi.waitFor(() => expect(logger.log).toHaveBeenCalledWith(LogLevel.Debug, "Starting HubConnection."));
+		await connection.disconnect();
+		connection.dispose();
+	});
+
 	it.each([
 		{ name: "Information by default", logger: undefined, warns: true },
 		{ name: "the LogLevel in options.logger", logger: LogLevel.Error, warns: false },

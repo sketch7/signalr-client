@@ -29,6 +29,10 @@ export class MockSignalRHubConnectionBuilder {
 		return this;
 	}
 
+	configureLogging(): this {
+		return this;
+	}
+
 	getBackend(): MockSignalRHubBackend {
 		if (!this._lastHub) {
 			throw Error("No connection!");
