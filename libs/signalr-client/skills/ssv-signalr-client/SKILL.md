@@ -56,7 +56,7 @@ interface AppHub {
 - `events` → `on`, `methods` → `send`/`invoke`, `streams` → `stream`. Every section is optional; calls against a missing section are type errors.
 - Names, arguments, and results are inferred. Don't pass result type arguments (`on<Hero>(...)` is a type error in v6).
 - `on` emits only the first parameter; a parameterless handler gives `Observable<void>`.
-- `invoke` unwraps `Promise<T>` to `Promise<T>`; `stream` unwraps it to `Observable<T>`.
+- `invoke` returns `Promise<T>` whether the method declares `T` or `Promise<T>`; `stream` returns `Observable<T>`.
 - Keep named events and a `` `${string}Changed` `` index signature in **separate object types joined with `&`**. In one object type, TS2411 fires because `HeroChanged`'s payload must also satisfy the index signature's payload.
 - `factory.get("app")` without a type gives `UntypedHub`: any name, `unknown` results. Prefer a contract.
 

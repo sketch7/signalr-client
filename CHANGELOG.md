@@ -174,7 +174,7 @@ await hub.connect({ signal: AbortSignal.timeout(10_000) });
 ```
 
 - Expose the desired status read-only (`desiredStatus`, `desiredStatus$`).
-- Export `ConnectionStateReason`.
+- Export `ConnectionStateReason` and `ConnectOptions`.
 - `ConnectionStatus` and `DesiredConnectionStatus` are const objects with same-name string-literal union types instead of enums, so plain strings such as `"connected"` are accepted alongside `ConnectionStatus.connected`. Members can no longer be used as types: write `"connected"` instead of the type `ConnectionStatus.connected`.
 
 ### Fixes
