@@ -1,280 +1,102 @@
-[projectUri]: https://github.com/sketch7/signalr-client
-[changeLog]: ../../CHANGELOG.md
-[developmentWorkflowWiki]: ../../docs/DEVELOPMENT-WORKFLOW.md
-[apiWiki]: ../../docs/API.md
-[npm]: https://www.npmjs.com/package/@ssv/signalr-client
-
 # @ssv/signalr-client
 
 [![CI](https://github.com/sketch7/signalr-client/actions/workflows/ci.yml/badge.svg)](https://github.com/sketch7/signalr-client/actions/workflows/ci.yml)
 [![npm version](https://badge.fury.io/js/%40ssv%2Fsignalr-client.svg)](https://badge.fury.io/js/%40ssv%2Fsignalr-client)
 
-SignalR client library built on top of **@microsoft/signalr**. This gives you more features and easier to use.
-
-**Quick links**
-
-[Change logs][changeLog] | [Project Repository][projectUri] | [API Documentation][apiWiki]
-
-## Features
-
-- Fully **TypeScript** and **ReactiveX**
-- Multiple hub connections state management
-- Connection state notifications
-- Update connection details easily without losing current connection state
-- Subscriptions are handled through **RxJS** streams
-- Reconnection strategies
-  - Random strategy
-  - BackOff strategy
-  - Random BackOff strategy
-  - Custom strategy
-- Auto re-subscriptions after getting disconnected and re-connected
-- Contains minimal dependencies (**SignalR** and **RxJS** only)
-- **No constraints** with any framework
-- Designed to be straight forward integrated with **any framework** such as _[Angular](#angular-adapter)_, _Aurelia_, _React_, _Vue_, etc...
-
-## Samples
-
-- Real world example [(_**Orleans Heroes**_)](https://github.com/sketch7/orleans-heroes):
-  - Client: Angular
-  - Server: Microsoft Orleans integrated with [Sketch7 SignalR](https://github.com/sketch7/SignalR.Orleans)
-- [Angular basic example](#angular-basic-example)
-
-## Installation
-
-Get library via [npm]
-
 ```bash
 npm install @ssv/signalr-client @microsoft/signalr rxjs
 ```
 
-Version 6 is **ESM-only** and requires **@microsoft/signalr >=8.0.0** and **RxJS >=7.8.0**. Use ES module imports; CommonJS bundles and legacy deep imports are no longer provided.
-
 ```ts
 import { HubConnectionFactory } from "@ssv/signalr-client";
-import { MockSignalRHubConnectionBuilder } from "@ssv/signalr-client/testing";
-```
 
-The published package contains built JavaScript and declarations. A sibling workspace linking this repository may enable `customConditions: ["@ssv/source"]` to resolve the TypeScript sources directly; that condition is stripped from the published manifest, so registry consumers with the same compiler setting still resolve the built files.
-
-## API Documentation
-
-Check out the [API Documentation Page][apiWiki].
-
-## Usage
-
-There are **three simple steps**:
-
-1. Register `HubConnectionFactory` in your DI eco system
-2. In application bootstrap:
-   - Register one or more hub connections (by injecting `HubConnectionFactory` and using `create`)
-3. Somewhere in your components/services you need:
-   - Inject `HubConnectionFactory` and call method `get` by passing the `key` for a specific hub connection, this will return `HubConnection`
-   - Use `HubConnection` to use enhanced signalr features
-
-### Typed hubs
-
-```ts
-interface Hero {
-  id: string;
-  name: string;
-}
-interface Entity {
-  id: string;
-}
-interface ChangeEnvelope<T> {
-  payload: T;
-}
-
-interface AppHub {
-  events: {
-    HeroChanged(event: ChangeEnvelope<Hero>): void;
-    Ready(): void;
-  } & {
-    [name: `${string}Changed`]: (event: ChangeEnvelope<Entity>) => void;
-  };
-  methods: {
-    ChangeGroups(groups: string[]): void;
-    GetHero(id: string): Promise<Hero>;
-  };
-  streams: {
-    HeroUpdates(id: string): Hero;
-  };
+interface HeroHub {
+  events: { HeroChanged(hero: Hero): void };
+  methods: { GetHero(id: string): Promise<Hero> };
 }
 
 const factory = new HubConnectionFactory();
-factory.create({ key: "app", endpointUri: "/app" });
-const hub = factory.get<AppHub>("app");
+factory.create({ key: "hero", endpointUri: "/hero" });
+
+const hub = factory.get<HeroHub>("hero");
 hub.connect().subscribe();
-hub.on("HeroChanged").subscribe(event => console.log(event.payload.name));
-hub.send("ChangeGroups", ["heroes"]).subscribe();
-hub.invoke("GetHero", "1").subscribe(hero => console.log(hero.name));
-hub.stream("HeroUpdates", "1").subscribe(hero => console.log(hero.name));
-const entity: string = "Property";
-hub.on(`${entity}Changed`); // inferred, no cast needed
+hub.on("HeroChanged").subscribe(hero => console.log(hero.name));
 ```
 
-- Each section is optional; calls against a missing section are type errors.
-- Use `&` when combining specific events and a template-literal index signature to avoid TypeScript's strict parameter-variance conflict. Named handlers alone need no intersection.
-- `on` forwards only the first event argument; a handler with no parameters emits `undefined` (`Observable<void>`).
-- `invoke` and `stream` unwrap promise results to the resolved result or item type.
-- Omit the hub type for `UntypedHub`: any string name, `unknown[]` arguments, and `unknown` results.
-- Version 6 removes explicit result generics from `on`, `invoke`, and `stream`; declare results in the hub contract.
+RxJS wrapper around `@microsoft/signalr` with typed hubs, keyed connections, and reconnection strategies. ESM-only; requires `@microsoft/signalr >=8.0.0` and `rxjs >=7.8.0`. Framework-agnostic.
 
-### SignalR timeouts
+## Register connections
 
-Use `configureSignalRHubConnection` to set timeouts after each underlying connection is built. Coordinate these values with the server; a server timeout should allow enough time for its keep-alive interval.
+- Use when: the app talks to one or more hubs and wants them looked up by key.
+- Avoid when: you need SignalR's native automatic or stateful reconnect; this library owns reconnection.
 
 ```ts
-factory.create({
-  key: "hero",
-  endpointUri: "/hero",
-  configureSignalRHubConnection: hub => {
-    hub.serverTimeoutInMilliseconds = 60000;
-    hub.keepAliveIntervalInMilliseconds = 15000;
-  },
-});
+factory.create({ key: "hero", endpointUri: "/hero" }, { key: "user", endpointUri: "/userNotifications", defaultData: () => ({ locale: "en" }) });
+const hub = factory.get<HeroHub>("hero"); // throws for an unknown key
+factory.remove("user"); // disposes the connection
 ```
 
-The wrapper owns reconnection, including failed starts and query-data refresh. Enable neither native automatic reconnect nor stateful reconnect alongside it without a separate integration design.
-
-## Angular Adapter
-
-1. Register `HubConnectionFactory` as a **Provider**
-
-You're all set! Now it's fully integrated with your Angular application.
-
-Continue from the [vanilla usage - step 2](#usage) onwards
-
-### Angular Basic Example
+In Angular, provide the factory once and create connections in a service:
 
 ```ts
-import { HubConnectionFactory } from "@ssv/signalr-client";
-
-@NgModule({
-  providers: [
-    HubConnectionFactory,
-    ...
-  ]
-})
-export class AppModule {
-
-    constructor(factory: HubConnectionFactory) {
-    factory.create(
-      { key: "hero", endpointUri: "/hero" },
-      { key: "user", endpointUri: "/userNotifications" }
-    );
-  }
-}
+bootstrapApplication(App, { providers: [HubConnectionFactory] });
 ```
 
-_sample usage in components:_
+## Typed hubs
+
+- Use when: you can describe the server hub's events, methods, and streams in an interface.
+- Avoid when: names are only known at runtime; omit the type to get `UntypedHub`.
 
 ```ts
-import { Component, OnInit, OnDestroy } from "@angular/core";
-import { HubConnectionFactory, HubConnection } from "@ssv/signalr-client";
-
-@Component({
-  selector: "hero-detail",
-  templateUrl: "./hero-detail.component.html",
-})
-export class HeroDetailComponent implements OnInit, OnDestroy {
-  private hubConnection: HubConnection<HeroHub>;
-  private readonly _destroy$ = new Subject<void>();
-
-  constructor(hubFactory: HubConnectionFactory) {
-    this.hubConnection = hubFactory.get<HeroHub>("hero");
-  }
-
-  ngOnInit(): void {
-    this.hubConnection
-      .connect()
-      .pipe(takeUntil(this._destroy$))
-      .subscribe(() => console.log(`connected!!`));
-
-    this.hubConnection
-      .on("HeroChanged")
-      .pipe(takeUntil(this._destroy$))
-      .subscribe(x => console.log(`hero :: singed :: update received`, x));
-  }
-
-  ngOnDestroy() {
-    this._destroy$.next();
-    this._destroy$.complete();
-  }
-}
-
-export interface HeroHub {
+interface HeroHub {
   events: { HeroChanged(hero: Hero): void };
+  methods: { ChangeGroups(groups: string[]): void; GetHero(id: string): Promise<Hero> };
+  streams: { HeroUpdates(id: string): Hero };
 }
 
-export interface Hero {
-  id: string;
-  name: string;
-  health: number;
-}
+hub.send("ChangeGroups", ["heroes"]).subscribe(); // Observable<void>
+hub.invoke("GetHero", "1").subscribe(hero => hero.name); // Observable<Hero>
 ```
 
-### Raw Basic Example
+See [typed hubs](./docs/typed-hubs.md) for sections, index-signature events, and type rules.
 
-Create an instance of `HubConnectionFactory` ideally will be registered into your DI (if you're using any library) or you can create instance manually.
+## Connection lifecycle
 
-Step 1:
-
-- Register Hubs in the `HubConnectionFactory`
+- Use when: you need to connect, disconnect, observe state, or send query-string data such as tokens.
+- Avoid when: you only need to listen; `on` and `stream` wait for a connection on their own.
 
 ```ts
-import { HubConnectionFactory, HubConnection } from "@ssv/signalr-client";
-
-const hubFactory = new HubConnectionFactory();
-hubFactory.create({ key: "hero", endpointUri: "/hero" }, { key: "user", endpointUri: "http://localhost:62551/real-time/user" });
+hub.connect(() => ({ token: getAccessToken() })).subscribe();
+hub.connectionState$.subscribe(state => console.log(state.status));
+hub.disconnect().subscribe();
 ```
 
-Step2:
+See [connection](./docs/connection.md) for state, data, timeouts, and reconnection.
 
-- Get Hub by Key
-- Connect
-- subscribe for `on`
+## Streams
+
+- Use when: the server returns an `IAsyncEnumerable` or `ChannelReader` stream.
+- Avoid when: the server pushes to all clients; use an event with `on`.
 
 ```ts
-const hubConnection = hubFactory.get<HeroHub>("hero");
-const hubConnection$$ = hubConnection.connect().subscribe(() => {
-  console.log(`connected!`);
-});
-
-const data$$ = hubConnection.on("HeroChanged").subscribe(val => {
-  console.log(`send :: data received >>>`, val);
-});
+const sub = hub.stream("HeroUpdates", "1").subscribe(hero => console.log(hero.name));
+sub.unsubscribe(); // disposes the server stream
 ```
 
-### Reconnect after a clean server close
+See [streams](./docs/streams.md).
+
+## Testing
+
+- Use when: unit-testing code that creates connections without a real server.
+- Avoid when: you need a running hub; use an integration test.
 
 ```ts
-const hubFactory = new HubConnectionFactory();
-hubFactory.create({
-  key: "notifications",
-  endpointUri: "/notifications",
-  options: {
-    reconnectOnCleanClose: true,
-    accessTokenFactory: () => getCurrentAccessToken(),
-    retry: {
-      backOffStrategy: { delayRetriesMs: 1000, maxDelayRetriesMs: 30000 },
-      maximumAttempts: 10,
-      autoReconnectRecoverInterval: 900000,
-    },
-  },
-});
-
-const hub = hubFactory.get("notifications");
-hub.connect().subscribe();
-// On logout, call hub.disconnect() to cancel pending reconnects.
+import { MockSignalRHubConnectionBuilder } from "@ssv/signalr-client/testing";
 ```
 
-- Enable this for ASP.NET `CloseOnAuthenticationExpiration = true`. It defaults
-  to `false` and applies to all clean server closes while the hub is wanted.
-- Reconnects read fresh tokens and query data. Start retries and close retries
-  use `maximumAttempts`; exhausted retries resume after the recovery interval.
-  See [ConnectionOptions](docs/API.md#connectionoptions) for details.
+See [testing](./docs/testing.md).
 
-### Contributions
+## Links
 
-Check out the [development guide][developmentWorkflowWiki].
+- [Changelog](https://github.com/sketch7/signalr-client/blob/main/CHANGELOG.md)
+- [Orleans Heroes](https://github.com/sketch7/orleans-heroes): a sample Angular client with a Microsoft Orleans server
