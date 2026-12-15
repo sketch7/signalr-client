@@ -218,3 +218,4 @@ committed. oxfmt skips the installed copies.
 - [Feature docs](libs/signalr-client/docs/): typed hubs, connection, streams, testing
 - [Migrate to v6](libs/signalr-client/docs/migration-v6.md): 6.0 breaking changes
 - [Releases](https://github.com/sketch7/signalr-client/releases): release notes
+- [TODO](TODO.md): known bugs and ranked follow-ups
