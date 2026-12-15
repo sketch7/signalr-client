@@ -29,7 +29,7 @@ import {
 	ConnectionStatus,
 	type HubConnectionOptions,
 	type ReconnectionStrategyOptions,
-	InternalConnectionStatus,
+	type InternalConnectionStatus,
 	errorCodes,
 	DesiredConnectionStatus,
 } from "./hub-connection.model";
@@ -94,7 +94,7 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 	private hubConnectionOptions$: BehaviorSubject<HubConnectionOptions>;
 	private _connectionState$ = new BehaviorSubject<ConnectionState>(disconnectedState);
 	private _desiredStatus$ = new BehaviorSubject<DesiredConnectionStatus>(DesiredConnectionStatus.disconnected);
-	private internalConnStatus$ = new BehaviorSubject<InternalConnectionStatus>(InternalConnectionStatus.disconnected);
+	private internalConnStatus$ = new BehaviorSubject<InternalConnectionStatus>("disconnected");
 	private connectionBuilder = new SignalRHubConnectionBuilder();
 	private readonly _destroy$ = new Subject<void>();
 
@@ -127,7 +127,7 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 						this.hubConnection = this.connectionBuilder.build();
 						connectionOpts.configureSignalRHubConnection?.(this.hubConnection);
 						this.hubConnection.onclose(err => {
-							this.internalConnStatus$.next(InternalConnectionStatus.disconnected);
+							this.internalConnStatus$.next("disconnected");
 							if (err) {
 								console.error(`${this.source} session disconnected with errors`, { name: err.name, message: err.message });
 								this._connectionState$.next({
@@ -141,8 +141,8 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 							}
 						});
 					}),
-					tap(() => this.internalConnStatus$.next(InternalConnectionStatus.ready)),
-					filter(() => prevConnectionStatus === InternalConnectionStatus.connected),
+					tap(() => this.internalConnStatus$.next("ready")),
+					filter(() => prevConnectionStatus === "connected"),
 					switchMap(() => this.openConnection()),
 				),
 			),
@@ -182,11 +182,11 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 			switchMap(() =>
 				this.internalConnStatus$.pipe(
 					tap(x => {
-						if (x === InternalConnectionStatus.disconnected) {
+						if (x === "disconnected") {
 							this.hubConnectionOptions$.next(this.hubConnectionOptions$.value);
 						}
 					}),
-					skipUntil(this.internalConnStatus$.pipe(filter(x => x === InternalConnectionStatus.ready))),
+					skipUntil(this.internalConnStatus$.pipe(filter(x => x === "ready"))),
 					first(),
 				),
 			),
@@ -238,7 +238,7 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 				emptyNext()
 					.pipe(
 						delay(1), // workaround - when connection disconnects, stream errors fires before `signalr.onClose`
-						filter(() => this.internalConnStatus$.value === InternalConnectionStatus.connected),
+						filter(() => this.internalConnStatus$.value === "connected"),
 						switchMap(() => this.sendUntyped("StreamUnsubscribe", methodName, ...args)),
 					)
 					.subscribe();
@@ -328,7 +328,7 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 				this.markRetryExhausted();
 				return throwError(() => error);
 			}),
-			tap(() => this.internalConnStatus$.next(InternalConnectionStatus.connected)),
+			tap(() => this.internalConnStatus$.next("connected")),
 			tap(() => this._connectionState$.next(connectedState)),
 			takeUntil(this.untilDesiredDisconnects$()),
 		);
@@ -363,7 +363,7 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 	}
 
 	private markRetryExhausted(): void {
-		this.internalConnStatus$.next(InternalConnectionStatus.disconnected);
+		this.internalConnStatus$.next("disconnected");
 		this._connectionState$.next({
 			status: ConnectionStatus.disconnected,
 			reason: errorCodes.retryLimitsReached,

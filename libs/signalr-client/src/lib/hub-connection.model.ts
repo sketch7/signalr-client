@@ -4,22 +4,24 @@ export const errorCodes = {
 	retryLimitsReached: "error.retry-limits-reached",
 };
 
-export enum DesiredConnectionStatus {
-	disconnected = "disconnected",
-	connected = "connected",
-}
+/** What the app asked for: `connected` after `connect()`, `disconnected` after `disconnect()`. */
+// oxlint-disable-next-line no-redeclare -- same-name value and type, like an enum
+export const DesiredConnectionStatus = {
+	disconnected: "disconnected",
+	connected: "connected",
+} as const;
+export type DesiredConnectionStatus = (typeof DesiredConnectionStatus)[keyof typeof DesiredConnectionStatus];
 
-export enum ConnectionStatus {
-	disconnected = "disconnected",
-	connecting = "connecting",
-	connected = "connected",
-}
+// oxlint-disable-next-line no-redeclare -- same-name value and type, like an enum
+export const ConnectionStatus = {
+	disconnected: "disconnected",
+	connecting: "connecting",
+	connected: "connected",
+} as const;
+export type ConnectionStatus = (typeof ConnectionStatus)[keyof typeof ConnectionStatus];
 
-export enum InternalConnectionStatus {
-	disconnected = "disconnected",
-	ready = "ready",
-	connected = "connected",
-}
+/** @internal */
+export type InternalConnectionStatus = "disconnected" | "ready" | "connected";
 
 export interface ConnectionState {
 	status: ConnectionStatus;

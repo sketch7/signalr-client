@@ -1,7 +1,7 @@
 import type { Observable } from "rxjs";
 import { expectTypeOf } from "vitest";
 
-import { HubConnection, HubConnectionFactory } from "./signalr-client";
+import { ConnectionStatus, DesiredConnectionStatus, HubConnection, HubConnectionFactory } from "./signalr-client";
 import type { UntypedHub } from "./signalr-client";
 
 interface Entity {
@@ -144,10 +144,23 @@ function migrationGuards(factory: HubConnectionFactory) {
 	factory.get<unknown>("hero");
 }
 
+function statusValues(connection: HubConnection) {
+	expectTypeOf<ConnectionStatus>().toEqualTypeOf<"disconnected" | "connecting" | "connected">();
+	expectTypeOf<DesiredConnectionStatus>().toEqualTypeOf<"disconnected" | "connected">();
+	expectTypeOf(ConnectionStatus.connected).toEqualTypeOf<"connected">();
+	expectTypeOf(connection.connectionState.status).toEqualTypeOf<ConnectionStatus>();
+	const status: ConnectionStatus = "connected";
+	const desired: DesiredConnectionStatus = "connected";
+	// @ts-expect-error Unknown status.
+	const unknownStatus: ConnectionStatus = "ready";
+	return [status, desired, unknownStatus];
+}
+
 it("derives names, arguments and results from hub sections", () => {
 	expectTypeOf(typedCalls).toBeFunction();
 	expectTypeOf(missingSections).toBeFunction();
 	expectTypeOf(untypedCalls).toBeFunction();
 	expectTypeOf(optionalMethods).toBeFunction();
 	expectTypeOf(migrationGuards).toBeFunction();
+	expectTypeOf(statusValues).toBeFunction();
 });
