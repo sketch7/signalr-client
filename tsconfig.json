@@ -7,7 +7,8 @@
     "lib": ["es2022", "dom"],
     "skipLibCheck": true,
     "types": [],
-    "strict": false,
+    "strict": true,
     "isolatedModules": true
-  }
+  },
+  "include": ["*.ts"]
 }

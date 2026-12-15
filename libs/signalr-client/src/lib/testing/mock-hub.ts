@@ -3,7 +3,7 @@ export class MockSignalRHubBackend {
 
 	constructor(public connection: MockSignalRHubConnection) {}
 
-	disconnect(err?: Error | undefined): void {
+	disconnect(err?: Error): void {
 		console.warn("[backend] trigger disconnect", err ? err.message : undefined);
 		if (this._onclose) {
 			this._onclose(err);
