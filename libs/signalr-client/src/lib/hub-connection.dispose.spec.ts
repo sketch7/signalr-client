@@ -51,5 +51,13 @@ describe("HubConnection - dispose Specs", () => {
 			expect(hubStopSpy).not.toBeCalled();
 			expect(connStateComplete).toBeCalledTimes(1);
 		});
+
+		it("should reject connect after dispose without changing the desired status", async () => {
+			SUT.dispose();
+
+			await expect(SUT.connect()).rejects.toThrow("connection is disposed");
+			expect(SUT.desiredStatus).toBe("disconnected");
+			expect(SUT.connectionState).toEqual({ status: "disconnected" });
+		});
 	});
 });

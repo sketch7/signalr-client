@@ -95,6 +95,7 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 	#logger: ILogger;
 	#hubConnection!: SignalRHubConnection;
 	#stopping = false;
+	#disposed = false;
 	#stopPromise: Promise<void> | undefined;
 	#retry: ReconnectionStrategyOptions;
 	#reconnectOnCleanClose: boolean;
@@ -189,10 +190,14 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 	/**
 	 * Connects and resolves once connected, or at once when already connected; a connect already in progress is awaited.
 	 * Rejects with `Error(errorCodes.retryLimitsReached)` when start retries run out, or with `signal.reason` when aborted.
-	 * Resolves without connecting when `disconnect()` cancels it.
+	 * Resolves without connecting when `disconnect()` cancels it. Rejects after `dispose()`.
 	 */
 	connect({ data, signal }: ConnectOptions = {}): Promise<void> {
-		const promise = signal?.aborted ? Promise.reject(signal.reason) : this.#connectWithSignal(data, signal);
+		const promise = this.#disposed
+			? Promise.reject(new Error(`${this.#source} connect :: connection is disposed`))
+			: signal?.aborted
+				? Promise.reject(signal.reason)
+				: this.#connectWithSignal(data, signal);
 		// Callers who await still get the rejection; fire-and-forget callers get no unhandled rejection.
 		promise.catch(() => undefined);
 		return promise;
@@ -220,6 +225,9 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 	 * A connection still starting stops in the background; the next `connect()` uses a fresh one.
 	 */
 	async disconnect(): Promise<void> {
+		if (this.#disposed) {
+			return;
+		}
 		this.#desiredStatusSubject$.next("disconnected");
 		// filter, not first: after dispose the completed state must resolve, not reject with EmptyError.
 		const disconnected$ = this.connectionState$.pipe(filter(state => state.status !== "connected"));
@@ -312,8 +320,10 @@ export class HubConnection<THub extends HubDef = UntypedHub> {
 		return this.#hubConnection.invoke<HubMethodResult<THub, TName>>(methodName, ...args);
 	}
 
+	/** Disconnects and completes the observables; a disposed connection rejects `connect()`. */
 	dispose(): void {
 		void this.disconnect();
+		this.#disposed = true;
 		this.#desiredStatusSubject$.complete();
 		this.#connectionStateSubject$.complete();
 		this.#internalConnStatus$.complete();
