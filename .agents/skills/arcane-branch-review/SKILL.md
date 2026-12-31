@@ -33,6 +33,8 @@ Cover each item and note which ones do not apply:
 - **File consolidation** — small related files that would read better merged.
 - **Tests** — remove tests that only duplicate coverage elsewhere or test internals, simplify
   verbose ones, and add missing ones at module boundaries. See `arcane-testing-principles`.
+- **DataStore core** (`arcane.dotnet`) — run the core change checklist of `arcane-dotnet-datastore-extensibility`, and flag unit
+  tests that the League integration tests already cover.
 
 ## 3. Report
 
