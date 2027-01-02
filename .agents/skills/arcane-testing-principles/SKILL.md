@@ -73,7 +73,18 @@ full component render) for something a cheap unit test already covers just as we
 test earns its keep only if it's checking something the cheap one can't (real wiring, a real DB
 constraint, real DOM behavior).
 
+It works the other way too: don't unit test what an integration test already covers. Look for that test first, extend it with a
+case if it is close, and remove a unit test once an integration test makes it redundant. Keep unit tests for pure logic with many
+permutations, and for what an integration test can't reach reliably.
+
 Fewer, sharper tests beat comprehensive-looking suites that mostly re-describe the code they test.
+
+## 7. Slow setup is a defect: fix it, don't raise the limit
+
+Most slow tests spend their time arranging, not testing. Start independent setup together, share an
+arrangement only between cases that just read it, create only what the test uses, and wait on a
+condition instead of a fixed time. Never gain speed by dropping a check or a case. For .NET, see
+`arcane-dotnet-integration-testing` §7.
 
 ## Quick Reference
 
@@ -83,3 +94,5 @@ Fewer, sharper tests beat comprehensive-looking suites that mostly re-describe t
 - [ ] Test written and run red before the implementation exists
 - [ ] Assertions target the module's public contract, not private internals
 - [ ] Once green: re-read the test — does it catch a real regression, or just mirror the code?
+- [ ] No unit test for what an integration test already covers
+- [ ] Slow test → measure and fix its setup; same checks, same limit

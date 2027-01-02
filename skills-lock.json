@@ -1,8 +1,8 @@
 {
   "skills": {
     "arcane-branch-review": {
-      "commit": "c52bed7548b66f2e4428322fd06c3c8b7e730721",
-      "computedHash": "dfc873d8c197fc12c93528fa44b11fddbd3c418c98e2c961d663e0a152a55b8f",
+      "commit": "901e8dfea583e74e6448601f7c2e9bcca1271b20",
+      "computedHash": "7ed6966cb340923fe61d8a54067e1eec6c356f928b2d5f0b69cb4b33d9e14114",
       "skillPath": "skills/arcane-branch-review/SKILL.md",
       "source": "sketch7/arcane.archives",
       "sourceType": "github"
@@ -22,8 +22,8 @@
       "sourceType": "github"
     },
     "arcane-testing-principles": {
-      "commit": "c52bed7548b66f2e4428322fd06c3c8b7e730721",
-      "computedHash": "5be7be1b16f235dc5a8709e1e855914ea2d36a7217c3013f6fa2361d55ea6e2b",
+      "commit": "901e8dfea583e74e6448601f7c2e9bcca1271b20",
+      "computedHash": "c2d0e1590798818a400429fb9a6f575c7493ff09c5c4594b12fe8f4ad2baa7be",
       "skillPath": "skills/arcane-testing-principles/SKILL.md",
       "source": "sketch7/arcane.archives",
       "sourceType": "github"
