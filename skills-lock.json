@@ -1,0 +1,55 @@
+{
+  "skills": {
+    "arcane-branch-review": {
+      "commit": "901e8dfea583e74e6448601f7c2e9bcca1271b20",
+      "computedHash": "7ed6966cb340923fe61d8a54067e1eec6c356f928b2d5f0b69cb4b33d9e14114",
+      "skillPath": "skills/arcane-branch-review/SKILL.md",
+      "source": "sketch7/arcane.archives",
+      "sourceType": "github"
+    },
+    "arcane-conventional-commit": {
+      "commit": "c52bed7548b66f2e4428322fd06c3c8b7e730721",
+      "computedHash": "01606b6bc5eb52dd36c098f4e3f12bbf477aec93e57daca4dc54232f23fa85cf",
+      "skillPath": "skills/arcane-conventional-commit/SKILL.md",
+      "source": "sketch7/arcane.archives",
+      "sourceType": "github"
+    },
+    "arcane-docs-style": {
+      "commit": "c52bed7548b66f2e4428322fd06c3c8b7e730721",
+      "computedHash": "b494d91db22df042a47c624df014d261b24d2fcdc17ce0c9eaa12d792eb1ac4a",
+      "skillPath": "skills/arcane-docs-style/SKILL.md",
+      "source": "sketch7/arcane.archives",
+      "sourceType": "github"
+    },
+    "arcane-testing-principles": {
+      "commit": "901e8dfea583e74e6448601f7c2e9bcca1271b20",
+      "computedHash": "c2d0e1590798818a400429fb9a6f575c7493ff09c5c4594b12fe8f4ad2baa7be",
+      "skillPath": "skills/arcane-testing-principles/SKILL.md",
+      "source": "sketch7/arcane.archives",
+      "sourceType": "github"
+    },
+    "arcane-ts": {
+      "commit": "c52bed7548b66f2e4428322fd06c3c8b7e730721",
+      "computedHash": "85de3e907480a0447a6a8d6be98452f8b5a25694f68635c124037d5d72d8ad62",
+      "skillPath": "skills/arcane-ts/SKILL.md",
+      "source": "sketch7/arcane.archives",
+      "sourceType": "github"
+    },
+    "typescript-advanced-types": {
+      "commit": "ec7a90c03fcb6a453bf79e14de611b23d04c1c53",
+      "computedHash": "4ec5abb7c8d48abd6dfea0c4acd9816b5e114ac4c8da9be0fdac68bed92e9abf",
+      "skillPath": "plugins/javascript-typescript/skills/typescript-advanced-types/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github"
+    },
+    "vitest": {
+      "commit": "5a506a54ddf91b8acc0e7c0eb274458b4ec72635",
+      "computedHash": "04a6279b6a4fb458d360239a2cf5161ec4a8da8b9ab074fa8c0661381161cc2e",
+      "ref": "5a506a54ddf91b8acc0e7c0eb274458b4ec72635",
+      "skillPath": ".agents/skills/vitest/SKILL.md",
+      "source": "supabase/supabase",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

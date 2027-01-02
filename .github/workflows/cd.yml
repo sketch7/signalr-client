@@ -45,7 +45,7 @@ jobs:
     with:
       package-manager: "pnpm"
       force-preid: ${{ github.event_name == 'workflow_dispatch' && inputs.force-prerelease }}
-      version-replace-glob: "src/lib/version.ts"
+      version-replace-glob: "libs/**/{package.json,version.ts}"
 
   prepare-release:
     needs: publish
